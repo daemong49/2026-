@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>분배금 대시보드 2026-12-31</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500&family=Orbit&family=Oxanium:wght@300;400;600&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#05070d;--up:#0d1322;--line:#243049;--ink:#f1f6ff;--mut:#a3b1c9;--etf:#2b93e6;--stk:#f0674a;--ice:#a9dcff}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Oxanium,"IBM Plex Sans KR",system-ui,sans-serif;overflow-x:clip;word-break:keep-all}
+.in{max-width:1320px;margin:auto;padding-inline:max(16px,3vw)}
+h1,h2{font-family:Oxanium,Orbit,"IBM Plex Sans KR",sans-serif;font-weight:400;margin:0;text-wrap:balance}
+h1{font-size:clamp(28px,3.2vw,42px);line-height:1.15}
+h2{font-size:clamp(22px,2.2vw,30px);line-height:1.25}
+p{margin:0}.mut,small{color:var(--mut);font-size:14px}
+b{font-weight:600}.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:inherit}
+:focus-visible{outline:2px solid var(--ice);outline-offset:2px}
+
+#stage{position:relative;overflow:clip}
+#stage .in{padding-top:28px;padding-bottom:28px}
+.top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:18px 32px}
+.ctl{display:flex;flex-wrap:wrap;gap:10px}
+.seg{display:flex;background:rgb(13 19 34/.75);border-radius:22px;padding:3px}
+.seg button{min-height:40px;padding:0 15px;border-radius:20px;color:var(--mut)}
+.seg button[aria-pressed=true]{background:var(--ink);color:#05070d;font-weight:600}
+#save{min-height:46px;padding:0 18px;border-radius:23px;border:1px solid rgb(169 220 255/.45)}#save:disabled{opacity:.6}#reset{min-height:46px;padding:0 16px;border-radius:23px;background:rgb(13 19 34/.75)}#reset:disabled{opacity:.4;cursor:default}
+.deck{display:grid;grid-template-columns:200px minmax(0,1fr) 260px;gap:12px;align-items:center}
+#kpi div{padding:14px 0;border-bottom:1px solid rgb(169 220 255/.18)}#kpi div:last-child{border:0}
+#kpi .yoy{display:block;font-size:14px}#kpi b{display:block;font-size:26px;font-weight:300;line-height:1.3}
+#holo{position:relative;height:600px;touch-action:pan-y;cursor:grab}#holo.g{cursor:grabbing}#holo.h{cursor:pointer}
+#holo::before{content:'';position:absolute;inset:-6% -42% -22%;background:radial-gradient(50% 50% at 50% 56%,#12327a 0,#0a1a45 45%,transparent 100%);pointer-events:none}.top,.scrub,.key,#kpi,.acc{position:relative;z-index:1}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block}
+#core{position:absolute;left:50%;transform:translate(-50%,-50%);text-align:center;pointer-events:none;text-shadow:0 0 14px #05070d,0 0 4px #05070d}
+#core b{display:block;font-size:var(--cs,40px);font-weight:300;line-height:1.15;letter-spacing:-.02em}
+#core span{font-size:15px}
+.acc h2{font-size:20px;margin-bottom:6px}
+.acc label{display:grid;grid-template-columns:20px minmax(0,1fr);gap:0 12px;padding:8px 0;min-height:44px;cursor:pointer;align-items:start}.acc label:hover{background:rgb(169 220 255/.07)}.acc input{width:20px;height:20px;margin:2px 0 0;accent-color:var(--etf);cursor:pointer}.acc .all{align-items:center;border-bottom:1px solid rgb(169 220 255/.18);margin-bottom:4px;font-size:15px}.acc .all input{margin:0}
+.acc .l{display:flex;justify-content:space-between;gap:8px;font-size:15px}
+.bar{display:flex;gap:2px;height:6px;margin-top:5px}.bar i{height:100%;border-radius:1px}
+.off{opacity:.55}
+.scrub{grid-column:1/-1;display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:center}
+#play{min-height:48px;padding:0 20px;border-radius:24px;background:var(--etf);color:#02060f;font-weight:600;white-space:nowrap;text-align:center}
+#months{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:3px}
+#months button{min-height:44px;text-align:center;font-size:15px;color:var(--mut);border-bottom:2px solid var(--line)}
+#months button:hover{color:var(--ink)}#months button[aria-pressed=true]{color:var(--ink);border-color:var(--ice);background:linear-gradient(transparent,rgb(43 147 230/.35))}
+.key{display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:14px;font-size:14px;color:var(--mut)}
+#cmpl{display:flex;align-items:center;gap:10px;min-height:46px;padding:0 16px;border-radius:23px;background:rgb(13 19 34/.75);cursor:pointer}#cmpl input{width:20px;height:20px;margin:0;accent-color:var(--etf)}#cmpl:has(:disabled){color:var(--mut);cursor:default}.key i{display:inline-block;width:11px;height:11px;margin-right:6px;border-radius:2px}
+
+section{padding-block:clamp(36px,5vw,68px)}
+section+section{border-top:1px solid #131a2b}
+.two{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);gap:clamp(24px,4vw,60px);align-items:start}
+#pat{display:block;width:100%;margin-top:20px}
+#pat text{fill:var(--mut);font-size:13px}
+#facts{list-style:none;margin:0;padding:0}#facts li{padding:15px 0;border-bottom:1px solid var(--line)}#facts li:first-child{padding-top:0}#facts li:last-child{border:0}
+#facts b{display:block;font-size:30px;font-weight:300;line-height:1.2}
+#stk{margin-top:18px}
+.sr{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr) 150px;gap:4px 22px;align-items:center;width:100%;min-height:52px;padding:5px 8px;border-radius:6px}
+.sr:hover,.sr[aria-pressed=true]{background:var(--up)}
+.sr .c{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:3px;height:36px;align-items:end}
+.sr .c i{display:block;border-radius:2px 2px 0 0;min-height:2px}
+.sr .r{text-align:right}.hd{min-height:0;color:var(--mut);font-size:13px;pointer-events:none}.hd .c{height:auto;text-align:center}
+.scroll{overflow:auto;max-height:560px;margin-top:16px}
+table{border-collapse:separate;border-spacing:0;width:100%;font-size:14px}
+th,td{padding:9px 12px;border-bottom:1px solid #182136;text-align:right;white-space:nowrap}
+th{position:sticky;top:0;background:var(--bg);font-weight:500;color:var(--mut);z-index:1;padding-block:0}th button{min-height:44px}
+.tl{text-align:left}.sub td{background:var(--up);font-weight:600}
+#tip{position:fixed;z-index:9;pointer-events:none;background:#e9f3ff;color:#0a1020;border-radius:6px;padding:9px 12px;font-size:14px;max-width:290px;box-shadow:0 8px 30px #000a}
+footer{padding-block:24px 48px}
+@media(max-width:1060px){.deck{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 32px;align-items:start}#holo{grid-column:1/-1;order:-2;height:540px}.two{grid-template-columns:minmax(0,1fr)}.scrub{order:-1;margin-block:0 14px}#facts{display:grid;grid-template-columns:1fr 1fr;gap:0 28px}#facts li:nth-child(2){padding-top:0}}
+@media(max-width:600px){#holo{height:410px}.deck{grid-template-columns:minmax(0,1fr)}#kpi{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}#kpi b{font-size:21px}#kpi div:nth-child(5){grid-column:1/-1;border-top:1px solid rgb(169 220 255/.18);margin-top:-1px}#kpi div:nth-last-child(2){border:0}.scrub{grid-template-columns:minmax(0,1fr)}#months{grid-template-columns:repeat(6,minmax(0,1fr))}.sr{grid-template-columns:minmax(0,1fr) auto;padding-inline:0}.sr .c{grid-column:1/-1;grid-row:2}.hd span:not(.c){display:none}#facts{grid-template-columns:minmax(0,1fr)}#facts li:nth-child(2){padding-top:15px}.seg button{padding:0 12px}th,td{padding-inline:8px}}
+#check{min-height:46px;padding:0 20px;border-radius:23px;background:var(--etf);color:#02060f;font-weight:600}#check:disabled{opacity:.6;cursor:progress}
+#sync{position:relative;z-index:1;margin-top:16px;padding:14px 18px;border-radius:10px;background:rgb(13 19 34/.92);display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;justify-content:space-between}
+#sync p{flex:1 1 320px}#sync button{min-height:44px;padding:0 18px;border-radius:22px;border:1px solid var(--ice)}#asof{display:block}
+.new{display:inline-block;margin-left:8px;padding:0 8px;border-radius:9px;background:var(--ice);color:#05070d;font-size:13px;font-weight:600}
+
+#nav{position:sticky;top:0;z-index:5;background:rgb(5 7 13/.94);border-bottom:1px solid #131a2b}#nav .in{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
+#nav button{flex:none;min-height:52px;padding:0 16px;color:var(--mut);border-bottom:2px solid transparent}#nav button:hover{color:var(--ink)}#nav button[aria-selected=true]{color:var(--ink);font-weight:600;border-color:var(--ice)}#nav button:first-child{margin-left:-16px}#nav :focus-visible{outline-offset:-3px}
+.an .v0,.an #holo,.an #kpi,.an #play,.an #cmpl,.an #stage .key{display:none}.an .deck{display:block;margin-top:22px}.an .acc h2{display:none}.an #acc{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:4px 24px}.an .acc .all{border:0;margin:0;align-items:start}.an .acc .l,.an .acc .l span{display:block}#anb .scroll{max-height:none}.an .scrub{display:block;margin:10px 0 0}.an #stage .in{padding-bottom:0}.an #ans{border:0;padding-top:34px}
+.kp{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px 32px}.kp b{display:block;font-size:clamp(21px,2.2vw,29px);font-weight:300;line-height:1.35}
+.blk{margin-top:52px}.hx{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:10px 24px}.rev{grid-template-columns:minmax(0,1fr) minmax(0,1.35fr)}
+.ck{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}.ck input{width:20px;height:20px;margin:0;accent-color:var(--etf)}.pill,#mxs{min-height:44px;padding:0 16px;border-radius:22px;background:var(--up);color:var(--ink);border:1px solid var(--line);font:inherit;max-width:100%}
+.cols{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px;margin-top:14px}.cols button{display:block;text-align:center;border-radius:6px}.cols button:hover{background:var(--up)}.cols .st{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:2px;height:230px;border-bottom:1px solid var(--line)}.cols .st .num{font-size:14px}.cols i{display:block;width:min(70%,38px);min-height:2px}.cols i:first-of-type{border-radius:4px 4px 0 0}.cols small{display:block;padding:5px 0;white-space:nowrap}.cols [aria-pressed=true] small{color:var(--ink);font-weight:600}
+.hb{margin-top:14px}.hr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 16px;width:100%;padding:9px 8px;border-radius:6px;align-items:end}.hr>span:first-child{overflow-wrap:anywhere}.hr .bar{grid-column:1/-1;grid-row:2;height:10px;margin:0}.hr>.num{text-align:right}button.hr:hover,.hr[aria-pressed=true]{background:var(--up)}.hr br{display:none}.hr small{margin-left:8px}
+.ring{display:flex;flex-wrap:wrap;align-items:center;gap:16px 28px;margin-top:18px}.ring svg{width:190px;flex:none}.ring text{text-anchor:middle;fill:var(--mut);font-size:9px}.ring .v{fill:var(--ink);font-size:14px}.ring ul{flex:1 1 150px}.ring li{display:grid;grid-template-columns:11px 1fr auto;gap:0 9px;align-items:center;padding:8px 0}.ring li i{width:11px;height:11px;border-radius:2px}.ring li small{grid-column:2/-1}
+#anb ul{list-style:none;margin:0;padding:0}.mini{margin-top:14px!important}.mini li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 14px;padding:9px 0;border-top:1px solid var(--line);font-size:15px}
+.gauge{position:relative;height:18px;border-radius:9px;background:var(--up);overflow:hidden;margin-top:20px}.gauge i{display:block;height:100%;background:var(--etf);border-radius:9px 4px 4px 9px}.gauge em{position:absolute;top:0;bottom:0;width:1px;background:var(--mut)}.gl{position:relative;display:flex;justify-content:space-between;font-size:14px;color:var(--mut);margin-top:6px}.gl [style]{position:absolute;transform:translateX(-50%)}.stt{margin-top:16px;font-size:18px}.stt i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:9px}
+.hc{display:block;padding:12px 0}.rb{width:22%;min-width:90px}.rb .bar{margin:0;height:8px}.chg{display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:14px!important;font-size:14px}/* 한국 증시 관례: 증가 빨강, 감소 파랑 */.up,#kpi .up{color:#ff6b6b}.dn,#kpi .dn{color:#6aa8ff}td small{display:block;font-size:12px}td.on{background:rgb(43 147 230/.16)}.mr{cursor:pointer}.mr:hover td{background:var(--up)}.fx{position:sticky;left:0;background:var(--bg);max-width:260px;white-space:normal}.fx button{min-height:36px;overflow-wrap:anywhere}.fx [aria-pressed=true]{color:var(--ice);font-weight:600}details{margin-top:14px}summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:var(--ice)}details p+p{margin-top:8px}.empty{padding:28px 0}
+.reg{background:#0d1322;border:1px solid var(--line);border-radius:20px;padding:clamp(18px,2.6vw,32px)}.reg h2{font-size:clamp(19px,1.8vw,23px);font-weight:600}.reg .ring{justify-content:center}.reg .ring svg{width:min(260px,72%)}.reg .key{justify-content:center;font-size:15px}.rl{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:26px}.rl>div{background:#101728;border:1px solid var(--line);border-radius:14px;padding:14px 16px}.rl b{font-size:16px}.rl ul{max-height:160px;overflow-y:auto;margin-top:6px!important;scrollbar-width:thin;scrollbar-color:#3a4560 transparent}.rl li{position:relative;font-size:15px;color:var(--mut);padding:2px 0 2px 12px;overflow-wrap:anywhere}.rl li::before{content:'•';position:absolute;left:0}
+@media(max-width:1060px){.kp{grid-template-columns:1fr 1fr}.rev{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.rl{gap:10px}.rl>div{padding:12px 10px}.rl b{font-size:14px}.rl li{font-size:14px}#nav button{padding:0 12px}.cols{gap:1px}.cols .st{height:190px}.cols .st .num{font-size:12px}.cols small{font-size:12px}.kp{gap:18px 16px}.kp b{font-size:20px}.kp p{font-size:13px}.fx{min-width:140px;max-width:140px}.an #acc{grid-template-columns:1fr 1fr;gap:0 16px}.gl span{font-size:12px}}
+</style></head><body>
+<nav id="nav"><div class="in" role="tablist" aria-label="화면"><button role="tab" data-tab="">대시보드</button><button role="tab" data-tab="tax">세무·절세</button><button role="tab" data-tab="flow">현금흐름</button><button role="tab" data-tab="mix">자산 집중도</button><button role="tab" data-tab="acct">계좌·변동성</button></div></nav>
+<div id="stage"><div class="in">
+<div class="top"><div><h1 id="h1">2026년 분배금·배당금</h1><p id="lead"></p><small id="asof"></small></div>
+<div class="ctl"><button id="check">입금내역 확인</button><button id="save">HTML 내보내기</button><div class="seg" id="year" role="group" aria-label="연도" hidden=""></div><div class="seg" id="type" role="group" aria-label="구분"><button data-t="">전체</button><button data-t="ETF분배금">ETF</button><button data-t="주식배당금">주식</button></div>
+<div class="seg" id="base" role="group" aria-label="금액 기준"><button data-b="net">세후</button><button data-b="gross">세전</button></div>
+<label id="cmpl"><input type="checkbox" id="prev"><span id="prevt">직전년 분배금 표시</span></label><button id="reset">필터 초기화</button></div></div>
+<div id="sync" hidden=""><p id="msg" role="status"></p><button id="act" hidden=""></button></div>
+<div class="deck"><div id="kpi"></div>
+<div id="holo"><canvas id="cv" role="img" aria-label="월별 수령액 입체 그래프. 아래 월 버튼으로 같은 값을 고를 수 있습니다"></canvas><div id="core" aria-live="polite"><span id="cap"></span><b class="num" id="big"></b><span id="mix" class="num"></span></div></div>
+<div class="acc"><h2>계좌별 수령액</h2><div id="acc" role="group" aria-label="계좌 선택"></div></div>
+<div class="scrub"><button id="play">1년 재생</button><div id="months" role="group" aria-label="월 선택"></div></div></div>
+<div class="key"><span><i style="background:var(--etf)"></i>ETF 분배금</span><span><i style="background:var(--stk)"></i>주식 배당금</span><span id="unit"></span><span id="cmp" hidden=""></span><span>탑 위 숫자는 만원, 바깥 고리의 점은 실제 입금일</span><span>좌우로 끌면 돌아갑니다</span></div>
+</div></div>
+<section id="ans" hidden=""><div class="in" id="anb" role="tabpanel"></div></section>
+<section class="v0"><div class="in two"><div><h2 id="ph"></h2><p class="mut">가로는 날짜, 세로는 월, 원의 넓이는 그날 받은 금액</p><svg id="pat" role="img" aria-label="날짜별 입금 패턴"></svg></div>
+<div><ul id="facts"></ul><p class="mut" id="fnote"></p></div></div></section>
+<section class="v0"><div class="in"><h2>종목별 수령 흐름</h2><p class="mut">막대 높이는 전 종목 공통 눈금이고, 종목을 누르면 화면 전체가 그 종목만 보여 줍니다.</p><div id="stk"></div></div></section>
+<section class="v0"><div class="in"><h2>입금 내역</h2><p class="mut" id="cnt"></p><div class="scroll" tabindex="0" role="region" aria-label="입금 내역 표"><table id="det"></table></div></div></section>
+<footer class="in mut" id="src"></footer>
+<div id="tip" hidden=""></div>
+<script type="application/json" id="book">{"at":"2026-12-31","book":{"2026":{"rows":[{"d":"2026-02-03","m":2,"a":"주계좌(과세)","n":"KODEX200","t":"ETF분배금","gross":88000,"tax":13550,"net":74450},{"d":"2026-02-03","m":2,"a":"ISA계좌(절세)","n":"TIGER미국S&P500","t":"ETF분배금","gross":26065,"tax":0,"net":26065},{"d":"2026-03-04","m":3,"a":"ISA계좌(절세)","n":"TIGER배당커버드콜액티브","t":"ETF분배금","gross":308250,"tax":0,"net":308250},{"d":"2026-03-17","m":3,"a":"연금저축1(절세)","n":"KODEX주주환원고배당주","t":"ETF분배금","gross":15008,"tax":0,"net":15008},{"d":"2026-04-02","m":4,"a":"ISA계좌(절세)","n":"TIGER배당커버드콜액티브","t":"ETF분배금","gross":294000,"tax":0,"net":294000},{"d":"2026-04-17","m":4,"a":"주계좌(과세)","n":"삼성전자","t":"주식배당금","gross":11320,"tax":1730,"net":9590},{"d":"2026-04-17","m":4,"a":"연금저축1(절세)","n":"KODEX주주환원고배당주","t":"ETF분배금","gross":15609,"tax":0,"net":15609},{"d":"2026-04-24","m":4,"a":"주계좌(과세)","n":"SK하이닉스","t":"주식배당금","gross":168750,"tax":25980,"net":142770},{"d":"2026-04-24","m":4,"a":"주계좌(과세)","n":"현대차","t":"주식배당금","gross":175000,"tax":26950,"net":148050},{"d":"2026-05-06","m":5,"a":"주계좌(과세)","n":"KODEX200","t":"ETF분배금","gross":713600,"tax":109890,"net":603710},{"d":"2026-05-06","m":5,"a":"ETF(과세)","n":"TIGER코스닥150","t":"ETF분배금","gross":40000,"tax":6160,"net":33840},{"d":"2026-05-06","m":5,"a":"ETF(과세)","n":"PLUS태양광&ESS","t":"ETF분배금","gross":11400,"tax":0,"net":11400},{"d":"2026-05-06","m":5,"a":"ISA계좌(절세)","n":"TIGER배당커버드콜액티브","t":"ETF분배금","gross":607560,"tax":0,"net":607560},{"d":"2026-05-06","m":5,"a":"ISA계좌(절세)","n":"TIGER미국나스닥100타겟데일리커버드콜","t":"ETF분배금","gross":128202,"tax":0,"net":128202},{"d":"2026-05-06","m":5,"a":"연금저축1(절세)","n":"KODEX미국성장커버드콜액티브","t":"ETF분배금","gross":55440,"tax":0,"net":55440},{"d":"2026-05-06","m":5,"a":"연금저축2(절세)","n":"KODEX200","t":"ETF분배금","gross":43708,"tax":0,"net":43708},{"d":"2026-05-19","m":5,"a":"ETF(과세)","n":"TIGER반도체TOP10커버드콜액티브","t":"ETF분배금","gross":425000,"tax":0,"net":425000},{"d":"2026-05-19","m":5,"a":"ETF(과세)","n":"KODEX200타겟위클리커버드콜","t":"ETF분배금","gross":278400,"tax":0,"net":278400},{"d":"2026-05-19","m":5,"a":"ISA계좌(절세)","n":"PLUS고배당주위클리고정커버드콜","t":"ETF분배금","gross":63600,"tax":0,"net":63600},{"d":"2026-05-29","m":5,"a":"주계좌(과세)","n":"삼성전자","t":"주식배당금","gross":186000,"tax":28640,"net":157360},{"d":"2026-06-02","m":6,"a":"ISA계좌(절세)","n":"TIGER배당커버드콜액티브","t":"ETF분배금","gross":756840,"tax":0,"net":756840},{"d":"2026-06-02","m":6,"a":"ISA계좌(절세)","n":"TIGER미국나스닥100타겟데일리커버드콜","t":"ETF분배금","gross":143208,"tax":0,"net":143208},{"d":"2026-06-02","m":6,"a":"ISA계좌(절세)","n":"RISE미국테크100데일리고정커버드콜","t":"ETF분배금","gross":94320,"tax":0,"net":94320},{"d":"2026-06-02","m":6,"a":"연금저축1(절세)","n":"KODEX미국성장커버드콜액티브","t":"ETF분배금","gross":60562,"tax":0,"net":60562},{"d":"2026-06-17","m":6,"a":"ETF(과세)","n":"TIGER반도체TOP10커버드콜액티브","t":"ETF분배금","gross":622425,"tax":0,"net":622425},{"d":"2026-06-17","m":6,"a":"ETF(과세)","n":"KODEX200타겟위클리커버드콜","t":"ETF분배금","gross":335300,"tax":0,"net":335300},{"d":"2026-06-30","m":6,"a":"주계좌(과세)","n":"SK하이닉스","t":"주식배당금","gross":37500,"tax":5770,"net":31730},{"d":"2026-06-30","m":6,"a":"주계좌(과세)","n":"현대차","t":"주식배당금","gross":200000,"tax":30800,"net":169200},{"d":"2026-07-02","m":7,"a":"ETF(과세)","n":"ACE고배당주Plus커버드콜액티브","t":"ETF분배금","gross":27888,"tax":0,"net":27888},{"d":"2026-07-02","m":7,"a":"ISA계좌(절세)","n":"TIGER배당커버드콜액티브","t":"ETF분배금","gross":870000,"tax":0,"net":870000},{"d":"2026-07-02","m":7,"a":"ISA계좌(절세)","n":"TIGER미국나스닥100타겟데일리커버드콜","t":"ETF분배금","gross":141336,"tax":0,"net":141336},{"d":"2026-07-02","m":7,"a":"ISA계좌(절세)","n":"RISE미국테크100데일리고정커버드콜","t":"ETF분배금","gross":118969,"tax":0,"net":118969},{"d":"2026-07-02","m":7,"a":"연금저축1(절세)","n":"KODEX미국성장커버드콜액티브","t":"ETF분배금","gross":60526,"tax":0,"net":60526},{"d":"2026-07-20","m":7,"a":"ETF(과세)","n":"TIGER반도체TOP10커버드콜액티브","t":"ETF분배금","gross":721600,"tax":0,"net":721600},{"d":"2026-07-20","m":7,"a":"ETF(과세)","n":"KODEX200타겟위클리커버드콜","t":"ETF분배금","gross":387600,"tax":0,"net":387600},{"d":"2026-08-04","m":8,"a":"주계좌(과세)","n":"KODEX200","t":"ETF분배금","gross":295728,"tax":41800,"net":253928},{"d":"2026-08-04","m":8,"a":"주계좌(과세)","n":"TIGER배당커버드콜액티브","t":"ETF분배금","gross":610125,"tax":0,"net":610125},{"d":"2026-08-04","m":8,"a":"ETF(과세)","n":"ACE고배당주Plus커버드콜액티브","t":"ETF분배금","gross":52500,"tax":0,"net":52500},{"d":"2026-08-04","m":8,"a":"ISA계좌(절세)","n":"TIGER배당커버드콜액티브","t":"ETF분배금","gross":375000,"tax":0,"net":375000},{"d":"2026-08-04","m":8,"a":"ISA계좌(절세)","n":"TIGER미국나스닥100타겟데일리커버드콜","t":"ETF분배금","gross":249424,"tax":0,"net":249424},{"d":"2026-08-04","m":8,"a":"ISA계좌(절세)","n":"RISE미국테크100데일리고정커버드콜","t":"ETF분배금","gross":70679,"tax":0,"net":70679},{"d":"2026-08-04","m":8,"a":"연금저축1(절세)","n":"KODEX미국성장커버드콜액티브","t":"ETF분배금","gross":57123,"tax":0,"net":57123},{"d":"2026-08-04","m":8,"a":"연금저축2(절세)","n":"KIWOOM미국S&P500모멘텀","t":"ETF분배금","gross":64,"tax":0,"net":64},{"d":"2026-08-04","m":8,"a":"연금저축2(절세)","n":"KODEX200","t":"ETF분배금","gross":17934,"tax":0,"net":17934},{"d":"2026-08-19","m":8,"a":"주계좌(과세)","n":"RISE코리아밸류업위클리고정커버드콜","t":"ETF분배금","gross":1582820,"tax":4070,"net":1578750},{"d":"2026-08-19","m":8,"a":"ETF(과세)","n":"TIGER반도체TOP10커버드콜액티브","t":"ETF분배금","gross":609285,"tax":0,"net":609285},{"d":"2026-08-19","m":8,"a":"ETF(과세)","n":"KODEX200타겟위클리커버드콜","t":"ETF분배금","gross":383400,"tax":0,"net":383400},{"d":"2026-08-19","m":8,"a":"ISA계좌(절세)","n":"ACE미국반도체데일리타겟커버드콜(합성)","t":"ETF분배금","gross":161702,"tax":0,"net":161702},{"d":"2026-08-28","m":8,"a":"주계좌(과세)","n":"삼성전자","t":"주식배당금","gross":187000,"tax":28790,"net":158210},{"d":"2026-09-02","m":9,"a":"주계좌(과세)","n":"TIGER배당커버드콜액티브","t":"ETF분배금","gross":1644979,"tax":0,"net":1644979},{"d":"2026-09-02","m":9,"a":"ETF(과세)","n":"ACE고배당주Plus커버드콜액티브","t":"ETF분배금","gross":50400,"tax":1100,"net":49300},{"d":"2026-09-02","m":9,"a":"ISA계좌(절세)","n":"TIGER배당커버드콜액티브","t":"ETF분배금","gross":413000,"tax":0,"net":413000},{"d":"2026-09-02","m":9,"a":"ISA계좌(절세)","n":"TIGER미국나스닥100타겟데일리커버드콜","t":"ETF분배금","gross":244068,"tax":0,"net":244068},{"d":"2026-09-02","m":9,"a":"연금저축1(절세)","n":"KODEX미국성장커버드콜액티브","t":"ETF분배금","gross":55385,"tax":0,"net":55385},{"d":"2026-09-17","m":9,"a":"주계좌(과세)","n":"RISE코리아밸류업위클리고정커버드콜","t":"ETF분배금","gross":2131920,"tax":0,"net":2131920},{"d":"2026-09-17","m":9,"a":"ETF(과세)","n":"TIGER반도체TOP10커버드콜액티브","t":"ETF분배금","gross":714195,"tax":0,"net":714195},{"d":"2026-09-17","m":9,"a":"ETF(과세)","n":"KODEX200타겟위클리커버드콜","t":"ETF분배금","gross":501000,"tax":0,"net":501000},{"d":"2026-09-17","m":9,"a":"ISA계좌(절세)","n":"ACE미국반도체데일리타겟커버드콜(합성)","t":"ETF분배금","gross":280151,"tax":0,"net":280151},{"d":"2026-09-30","m":9,"a":"주계좌(과세)","n":"SK하이닉스","t":"주식배당금","gross":33750,"tax":5190,"net":28560},{"d":"2026-09-30","m":9,"a":"주계좌(과세)","n":"현대차","t":"주식배당금","gross":150000,"tax":23100,"net":126900},{"d":"2026-10-02","m":10,"a":"주계좌(과세)","n":"TIGER배당커버드콜액티브","t":"ETF분배금","gross":2044675,"tax":0,"net":2044675},{"d":"2026-10-02","m":10,"a":"ETF(과세)","n":"ACE고배당주Plus커버드콜액티브","t":"ETF분배금","gross":47100,"tax":0,"net":47100},{"d":"2026-10-02","m":10,"a":"ISA계좌(절세)","n":"TIGER미국나스닥100타겟데일리커버드콜","t":"ETF분배금","gross":251518,"tax":0,"net":251518},{"d":"2026-10-02","m":10,"a":"연금저축1(절세)","n":"KODEX미국성장커버드콜액티브","t":"ETF분배금","gross":57133,"tax":0,"net":57133},{"d":"2026-10-19","m":10,"a":"주계좌(과세)","n":"RISE코리아밸류업위클리고정커버드콜","t":"ETF분배금","gross":1375005,"tax":16790,"net":1358215},{"d":"2026-10-19","m":10,"a":"ETF(과세)","n":"TIGER반도체TOP10커버드콜액티브","t":"ETF분배금","gross":665775,"tax":24840,"net":640935},{"d":"2026-10-19","m":10,"a":"ETF(과세)","n":"KODEX200타겟위클리커버드콜","t":"ETF분배금","gross":469270,"tax":26670,"net":442600},{"d":"2026-10-19","m":10,"a":"ISA계좌(절세)","n":"ACE미국반도체데일리타겟커버드콜(합성)","t":"ETF분배금","gross":288405,"tax":0,"net":288405},{"d":"2026-11-03","m":11,"a":"주계좌(과세)","n":"KODEX200","t":"ETF분배금","gross":89760,"tax":13810,"net":75950},{"d":"2026-11-03","m":11,"a":"주계좌(과세)","n":"TIGER배당커버드콜액티브","t":"ETF분배금","gross":1563575,"tax":81650,"net":1481925},{"d":"2026-11-03","m":11,"a":"ETF(과세)","n":"ACE고배당주Plus커버드콜액티브","t":"ETF분배금","gross":54900,"tax":0,"net":54900},{"d":"2026-11-03","m":11,"a":"ISA계좌(절세)","n":"TIGER미국S&P500","t":"ETF분배금","gross":39720,"tax":0,"net":39720},{"d":"2026-11-03","m":11,"a":"ISA계좌(절세)","n":"TIGER미국나스닥100타겟데일리커버드콜","t":"ETF분배금","gross":232748,"tax":0,"net":232748},{"d":"2026-11-03","m":11,"a":"연금저축1(절세)","n":"KODEX미국성장커버드콜액티브","t":"ETF분배금","gross":53550,"tax":0,"net":53550},{"d":"2026-11-03","m":11,"a":"연금저축2(절세)","n":"KIWOOM미국S&P500모멘텀","t":"ETF분배금","gross":16470,"tax":0,"net":16470},{"d":"2026-11-17","m":11,"a":"주계좌(과세)","n":"RISE코리아밸류업위클리고정커버드콜","t":"ETF분배금","gross":1328460,"tax":2650,"net":1325810},{"d":"2026-11-17","m":11,"a":"ETF(과세)","n":"TIGER반도체TOP10커버드콜액티브","t":"ETF분배금","gross":476130,"tax":0,"net":476130},{"d":"2026-11-17","m":11,"a":"ETF(과세)","n":"KODEX200타겟위클리커버드콜","t":"ETF분배금","gross":444220,"tax":0,"net":444220},{"d":"2026-11-17","m":11,"a":"ISA계좌(절세)","n":"ACE미국반도체데일리타겟커버드콜(합성)","t":"ETF분배금","gross":222264,"tax":0,"net":222264},{"d":"2026-11-27","m":11,"a":"주계좌(과세)","n":"삼성전자","t":"주식배당금","gross":2300500,"tax":354270,"net":1946230},{"d":"2026-11-27","m":11,"a":"ETF(과세)","n":"삼성전자","t":"주식배당금","gross":460100,"tax":70850,"net":389250},{"d":"2026-12-02","m":12,"a":"주계좌(과세)","n":"TIGER배당커버드콜액티브","t":"ETF분배금","gross":1275040,"tax":0,"net":1275040},{"d":"2026-12-02","m":12,"a":"ETF(과세)","n":"ACE고배당주Plus커버드콜액티브","t":"ETF분배금","gross":75168,"tax":0,"net":75168},{"d":"2026-12-02","m":12,"a":"ISA계좌(절세)","n":"TIGER미국나스닥100타겟데일리커버드콜","t":"ETF분배금","gross":207020,"tax":0,"net":207020},{"d":"2026-12-02","m":12,"a":"연금저축1(절세)","n":"KODEX미국성장커버드콜액티브","t":"ETF분배금","gross":49883,"tax":0,"net":49883},{"d":"2026-12-17","m":12,"a":"주계좌(과세)","n":"RISE코리아밸류업위클리고정커버드콜","t":"ETF분배금","gross":1409990,"tax":14570,"net":1395420},{"d":"2026-12-17","m":12,"a":"ETF(과세)","n":"TIGER반도체TOP10커버드콜액티브","t":"ETF분배금","gross":468060,"tax":16770,"net":451290},{"d":"2026-12-17","m":12,"a":"ETF(과세)","n":"KODEX200타겟위클리커버드콜","t":"ETF분배금","gross":521040,"tax":15030,"net":506010},{"d":"2026-12-17","m":12,"a":"ISA계좌(절세)","n":"ACE미국반도체데일리타겟커버드콜(합성)","t":"ETF분배금","gross":206858,"tax":0,"net":206858},{"d":"2026-12-30","m":12,"a":"주계좌(과세)","n":"현대차","t":"주식배당금","gross":150000,"tax":23100,"net":126900},{"d":"2026-12-30","m":12,"a":"주계좌(과세)","n":"SK하이닉스","t":"주식배당금","gross":1800000,"tax":277200,"net":1522800}],"asof":{"주계좌(과세)":"2026-12-31","ISA계좌(절세)":"2026-12-31","연금저축1(절세)":"2026-12-31","ETF(과세)":"2026-12-31","연금저축2(절세)":"2026-12-31"}}}}</script>
+<script>{
+const BASE=[
+["2026-02-03", "주계좌(과세)", "KODEX200", "ETF분배금", 88000, 13550, 74450],
+["2026-02-03", "ISA계좌(절세)", "TIGER미국S&P500", "ETF분배금", 26065, 0, 26065],
+["2026-03-04", "ISA계좌(절세)", "TIGER배당커버드콜액티브", "ETF분배금", 308250, 0, 308250],
+["2026-03-17", "연금저축1(절세)", "KODEX주주환원고배당주", "ETF분배금", 15008, 0, 15008],
+["2026-04-02", "ISA계좌(절세)", "TIGER배당커버드콜액티브", "ETF분배금", 294000, 0, 294000],
+["2026-04-17", "주계좌(과세)", "삼성전자", "주식배당금", 11320, 1730, 9590],
+["2026-04-17", "연금저축1(절세)", "KODEX주주환원고배당주", "ETF분배금", 15609, 0, 15609],
+["2026-04-24", "주계좌(과세)", "SK하이닉스", "주식배당금", 168750, 25980, 142770],
+["2026-04-24", "주계좌(과세)", "현대차", "주식배당금", 175000, 26950, 148050],
+["2026-05-06", "주계좌(과세)", "KODEX200", "ETF분배금", 713600, 109890, 603710],
+["2026-05-06", "ETF(과세)", "TIGER코스닥150", "ETF분배금", 40000, 6160, 33840],
+["2026-05-06", "ETF(과세)", "PLUS태양광&ESS", "ETF분배금", 11400, 0, 11400],
+["2026-05-06", "ISA계좌(절세)", "TIGER배당커버드콜액티브", "ETF분배금", 607560, 0, 607560],
+["2026-05-06", "ISA계좌(절세)", "TIGER미국나스닥100타겟데일리커버드콜", "ETF분배금", 128202, 0, 128202],
+["2026-05-06", "연금저축1(절세)", "KODEX미국성장커버드콜액티브", "ETF분배금", 55440, 0, 55440],
+["2026-05-06", "연금저축2(절세)", "KODEX200", "ETF분배금", 43708, 0, 43708],
+["2026-05-19", "ETF(과세)", "TIGER반도체TOP10커버드콜액티브", "ETF분배금", 425000, 0, 425000],
+["2026-05-19", "ETF(과세)", "KODEX200타겟위클리커버드콜", "ETF분배금", 278400, 0, 278400],
+["2026-05-19", "ISA계좌(절세)", "PLUS고배당주위클리고정커버드콜", "ETF분배금", 63600, 0, 63600],
+["2026-05-29", "주계좌(과세)", "삼성전자", "주식배당금", 186000, 28640, 157360],
+["2026-06-02", "ISA계좌(절세)", "TIGER배당커버드콜액티브", "ETF분배금", 756840, 0, 756840],
+["2026-06-02", "ISA계좌(절세)", "TIGER미국나스닥100타겟데일리커버드콜", "ETF분배금", 143208, 0, 143208],
+["2026-06-02", "ISA계좌(절세)", "RISE미국테크100데일리고정커버드콜", "ETF분배금", 94320, 0, 94320],
+["2026-06-02", "연금저축1(절세)", "KODEX미국성장커버드콜액티브", "ETF분배금", 60562, 0, 60562],
+["2026-06-17", "ETF(과세)", "TIGER반도체TOP10커버드콜액티브", "ETF분배금", 622425, 0, 622425],
+["2026-06-17", "ETF(과세)", "KODEX200타겟위클리커버드콜", "ETF분배금", 335300, 0, 335300],
+["2026-06-30", "주계좌(과세)", "SK하이닉스", "주식배당금", 37500, 5770, 31730],
+["2026-06-30", "주계좌(과세)", "현대차", "주식배당금", 200000, 30800, 169200],
+["2026-07-02", "ETF(과세)", "ACE고배당주Plus커버드콜액티브", "ETF분배금", 27888, 0, 27888],
+["2026-07-02", "ISA계좌(절세)", "TIGER배당커버드콜액티브", "ETF분배금", 870000, 0, 870000],
+["2026-07-02", "ISA계좌(절세)", "TIGER미국나스닥100타겟데일리커버드콜", "ETF분배금", 141336, 0, 141336],
+["2026-07-02", "ISA계좌(절세)", "RISE미국테크100데일리고정커버드콜", "ETF분배금", 118969, 0, 118969],
+["2026-07-02", "연금저축1(절세)", "KODEX미국성장커버드콜액티브", "ETF분배금", 60526, 0, 60526],
+["2026-07-20", "ETF(과세)", "TIGER반도체TOP10커버드콜액티브", "ETF분배금", 721600, 0, 721600],
+["2026-07-20", "ETF(과세)", "KODEX200타겟위클리커버드콜", "ETF분배금", 387600, 0, 387600],
+["2026-08-04", "주계좌(과세)", "KODEX200", "ETF분배금", 295728, 41800, 253928],
+["2026-08-04", "주계좌(과세)", "TIGER배당커버드콜액티브", "ETF분배금", 610125, 0, 610125],
+["2026-08-04", "ETF(과세)", "ACE고배당주Plus커버드콜액티브", "ETF분배금", 52500, 0, 52500],
+["2026-08-04", "ISA계좌(절세)", "TIGER배당커버드콜액티브", "ETF분배금", 375000, 0, 375000],
+["2026-08-04", "ISA계좌(절세)", "TIGER미국나스닥100타겟데일리커버드콜", "ETF분배금", 249424, 0, 249424],
+["2026-08-04", "ISA계좌(절세)", "RISE미국테크100데일리고정커버드콜", "ETF분배금", 70679, 0, 70679],
+["2026-08-04", "연금저축1(절세)", "KODEX미국성장커버드콜액티브", "ETF분배금", 57123, 0, 57123],
+["2026-08-04", "연금저축2(절세)", "KIWOOM미국S&P500모멘텀", "ETF분배금", 64, 0, 64],
+["2026-08-04", "연금저축2(절세)", "KODEX200", "ETF분배금", 17934, 0, 17934],
+["2026-08-19", "주계좌(과세)", "RISE코리아밸류업위클리고정커버드콜", "ETF분배금", 1582820, 4070, 1578750],
+["2026-08-19", "ETF(과세)", "TIGER반도체TOP10커버드콜액티브", "ETF분배금", 609285, 0, 609285],
+["2026-08-19", "ETF(과세)", "KODEX200타겟위클리커버드콜", "ETF분배금", 383400, 0, 383400],
+["2026-08-19", "ISA계좌(절세)", "ACE미국반도체데일리타겟커버드콜(합성)", "ETF분배금", 161702, 0, 161702],
+["2026-08-28", "주계좌(과세)", "삼성전자", "주식배당금", 187000, 28790, 158210],
+["2026-09-02", "주계좌(과세)", "TIGER배당커버드콜액티브", "ETF분배금", 1644979, 0, 1644979],
+["2026-09-02", "ETF(과세)", "ACE고배당주Plus커버드콜액티브", "ETF분배금", 50400, 1100, 49300],
+["2026-09-02", "ISA계좌(절세)", "TIGER배당커버드콜액티브", "ETF분배금", 413000, 0, 413000],
+["2026-09-02", "ISA계좌(절세)", "TIGER미국나스닥100타겟데일리커버드콜", "ETF분배금", 244068, 0, 244068],
+["2026-09-02", "연금저축1(절세)", "KODEX미국성장커버드콜액티브", "ETF분배금", 55385, 0, 55385],
+["2026-09-17", "주계좌(과세)", "RISE코리아밸류업위클리고정커버드콜", "ETF분배금", 2131920, 0, 2131920],
+["2026-09-17", "ETF(과세)", "TIGER반도체TOP10커버드콜액티브", "ETF분배금", 714195, 0, 714195],
+["2026-09-17", "ETF(과세)", "KODEX200타겟위클리커버드콜", "ETF분배금", 501000, 0, 501000],
+["2026-09-17", "ISA계좌(절세)", "ACE미국반도체데일리타겟커버드콜(합성)", "ETF분배금", 280151, 0, 280151],
+["2026-09-30", "주계좌(과세)", "SK하이닉스", "주식배당금", 33750, 5190, 28560],
+["2026-09-30", "주계좌(과세)", "현대차", "주식배당금", 150000, 23100, 126900],
+["2026-10-02", "주계좌(과세)", "TIGER배당커버드콜액티브", "ETF분배금", 2044675, 0, 2044675],
+["2026-10-02", "ETF(과세)", "ACE고배당주Plus커버드콜액티브", "ETF분배금", 47100, 0, 47100],
+["2026-10-02", "ISA계좌(절세)", "TIGER미국나스닥100타겟데일리커버드콜", "ETF분배금", 251518, 0, 251518],
+["2026-10-02", "연금저축1(절세)", "KODEX미국성장커버드콜액티브", "ETF분배금", 57133, 0, 57133],
+["2026-10-19", "주계좌(과세)", "RISE코리아밸류업위클리고정커버드콜", "ETF분배금", 1375005, 16790, 1358215],
+["2026-10-19", "ETF(과세)", "TIGER반도체TOP10커버드콜액티브", "ETF분배금", 665775, 24840, 640935],
+["2026-10-19", "ETF(과세)", "KODEX200타겟위클리커버드콜", "ETF분배금", 469270, 26670, 442600],
+["2026-10-19", "ISA계좌(절세)", "ACE미국반도체데일리타겟커버드콜(합성)", "ETF분배금", 288405, 0, 288405],
+["2026-11-03", "주계좌(과세)", "KODEX200", "ETF분배금", 89760, 13810, 75950],
+["2026-11-03", "주계좌(과세)", "TIGER배당커버드콜액티브", "ETF분배금", 1563575, 81650, 1481925],
+["2026-11-03", "ETF(과세)", "ACE고배당주Plus커버드콜액티브", "ETF분배금", 54900, 0, 54900],
+["2026-11-03", "ISA계좌(절세)", "TIGER미국S&P500", "ETF분배금", 39720, 0, 39720],
+["2026-11-03", "ISA계좌(절세)", "TIGER미국나스닥100타겟데일리커버드콜", "ETF분배금", 232748, 0, 232748],
+["2026-11-03", "연금저축1(절세)", "KODEX미국성장커버드콜액티브", "ETF분배금", 53550, 0, 53550],
+["2026-11-03", "연금저축2(절세)", "KIWOOM미국S&P500모멘텀", "ETF분배금", 16470, 0, 16470],
+["2026-11-17", "주계좌(과세)", "RISE코리아밸류업위클리고정커버드콜", "ETF분배금", 1328460, 2650, 1325810],
+["2026-11-17", "ETF(과세)", "TIGER반도체TOP10커버드콜액티브", "ETF분배금", 476130, 0, 476130],
+["2026-11-17", "ETF(과세)", "KODEX200타겟위클리커버드콜", "ETF분배금", 444220, 0, 444220],
+["2026-11-17", "ISA계좌(절세)", "ACE미국반도체데일리타겟커버드콜(합성)", "ETF분배금", 222264, 0, 222264],
+["2026-11-27", "주계좌(과세)", "삼성전자", "주식배당금", 2300500, 354270, 1946230],
+["2026-11-27", "ETF(과세)", "삼성전자", "주식배당금", 460100, 70850, 389250],
+["2026-12-02", "주계좌(과세)", "TIGER배당커버드콜액티브", "ETF분배금", 1275040, 0, 1275040],
+["2026-12-02", "ETF(과세)", "ACE고배당주Plus커버드콜액티브", "ETF분배금", 75168, 0, 75168],
+["2026-12-02", "ISA계좌(절세)", "TIGER미국나스닥100타겟데일리커버드콜", "ETF분배금", 207020, 0, 207020],
+["2026-12-02", "연금저축1(절세)", "KODEX미국성장커버드콜액티브", "ETF분배금", 49883, 0, 49883],
+["2026-12-17", "주계좌(과세)", "RISE코리아밸류업위클리고정커버드콜", "ETF분배금", 1409990, 14570, 1395420],
+["2026-12-17", "ETF(과세)", "TIGER반도체TOP10커버드콜액티브", "ETF분배금", 468060, 16770, 451290],
+["2026-12-17", "ETF(과세)", "KODEX200타겟위클리커버드콜", "ETF분배금", 521040, 15030, 506010],
+["2026-12-17", "ISA계좌(절세)", "ACE미국반도체데일리타겟커버드콜(합성)", "ETF분배금", 206858, 0, 206858],
+["2026-12-30", "주계좌(과세)", "현대차", "주식배당금", 150000, 23100, 126900],
+["2026-12-30", "주계좌(과세)", "SK하이닉스", "주식배당금", 1800000, 277200, 1522800]
+].map(([d,a,n,t,g,x,v])=>({d,m:+d.slice(5,7),a,n,t,gross:g,tax:x,net:v}));
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';'),ko=n=>Math.round(n).toLocaleString('ko-KR');
+const won=n=>ko(n)+'원',man=n=>n<=0?'0':n<1e4?(n/1e4).toFixed(n<1e3?2:1):ko(n/1e4),pct=(a,b)=>b?(a/b*100).toFixed(1)+'%':'0%';
+const sum=(r,k)=>r.reduce((s,x)=>s+x[k],0),group=(r,k,b)=>{const o=new Map;for(const x of r)o.set(x[k],(o.get(x[k])||0)+x[b]);return[...o].sort((p,q)=>q[1]-p[1])};
+const E='ETF분배금',col=t=>t===E?'var(--etf)':'var(--stk)';
+/* 데이터: 페이지에 든 BASE 위에, 저장소의 연도별 문서가 있으면 그 해를 통째로 바꿔 쓴다 */
+const saved=JSON.parse(document.getElementById('book')?.textContent||'null');
+const BASE_DAY='2026-12-31',book=saved?.book||{2026:{rows:BASE,asof:Object.fromEntries(BASE.map(x=>[x.a,BASE_DAY]))}},fresh=new Set,keyOf=x=>[x.d,x.a,x.n,x.t,x.gross,x.net].join('|');
+/* HTML 내보내기용 원본: 화면을 그리기 전의 뼈대, 스타일, 이 스크립트 */
+const RAW={css:[...document.querySelectorAll('style')].find(e=>e.textContent.includes('#holo'))?.textContent||'',js:[...document.scripts].find(e=>e.textContent.includes('BASE_DAY='))?.textContent||'',body:[...document.body.children].filter(e=>e.matches('#nav,#stage,section,footer,#tip')).map(e=>e.outerHTML).join('\n')};
+let D=BASE,A=[],typeOf={},inWin=false;
+const init={acc:null,y:0,type:'',base:'net',m:0,n:'',sort:'d',dir:-1,tab:'',sec:'',mx:'',nostk:false},calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+let S={...init,acc:[]},yaw=-60,play=0,cur=Array(12).fill(0).map(()=>[0,0]),goal=cur,step=5e5,vals=[],raf=0,hov=0,hit=[],payDays=[],won2=[],ghost=[],last=[];
+const prevRows=()=>book[S.y-1]?.rows||[],asofOf=y=>Object.values(book[y].asof).sort().at(-1),pick=(skip,rows=D)=>rows.filter(x=>(skip==='a'||S.acc.includes(x.a))&&(!S.type||x.t===S.type)&&(skip==='m'||!S.m||x.m===S.m)&&(skip==='n'||!S.n||x.n===S.n));
+$('months').innerHTML=[...Array(12)].map((_,i)=>`<button data-m="${i+1}">${i+1}월</button>`).join('');
+
+/* 홀로그램: 원형 바닥 위 12개의 블록 탑을 원근 투영으로 그린다 */
+const cv=$('cv'),cx=cv.getContext('2d');let W=0,H=0,R=0,P=0,CY=0;
+const size=()=>{const r=cv.getBoundingClientRect(),q=Math.min(devicePixelRatio||1,2);W=r.width;H=r.height;cv.width=W*q;cv.height=H*q;cx.setTransform(q,0,0,q,0,0);
+ const s=W<600;R=Math.min(W*(s?.365:.375),s?150:290);P=(s?40:32)*Math.PI/180;CY=H*(s?.6:.6);$('core').style.top=CY+'px';$('holo').style.setProperty('--cs',Math.max(23,R*.152)+'px');paint()};
+const pj=(x,y,z)=>{const F=1500,d=z*Math.cos(P)+y*Math.sin(P),s=F/(F-d);return[W/2+x*s,CY+(z*Math.sin(P)-y*Math.cos(P))*s,d]};
+const pol=(r,deg,y=0)=>{const a=(deg+yaw)*Math.PI/180;return pj(r*Math.sin(a),y,r*Math.cos(a))};
+const path=ps=>{cx.beginPath();ps.forEach((p,i)=>i?cx.lineTo(p[0],p[1]):cx.moveTo(p[0],p[1]));cx.closePath()};
+const arc=(r,a,b)=>{const o=[],n=Math.max(2,Math.ceil((b-a)/4));for(let i=0;i<=n;i++)o.push(pol(r,a+(b-a)*i/n));return o};
+const ringLine=(r,c,w=1)=>{path(arc(r,0,360));cx.strokeStyle=c;cx.lineWidth=w;cx.stroke()};
+const wedge=(r0,r1,a,b,c)=>{path([...arc(r1,a,b),...arc(r0,a,b).reverse()]);cx.fillStyle=c;cx.fill()};
+const mix=(c,k)=>`rgb(${c.map(v=>Math.round(k<1?v*k:v+(255-v)*(k-1))).join()})`,CE=[43,147,230],CS=[240,103,74],PE=[92,116,146],PS=[158,108,96];
+const dayDeg=x=>(x.m-1)*30-15+(+x.d.slice(8)-.5)/31*30;
+function paint(){
+ if(!W)return;cx.clearRect(0,0,W,H);
+ wedge(0,R*1.24,0,360,'rgb(20 60 150/.16)');wedge(0,R*.72,0,360,'rgb(4 8 20/.55)');
+ for(let i=0;i<12;i++){const a=i*30-15,on=S.m===i+1,h=hov===i+1;if(on||h)wedge(R*.74,R*1.24,a,a+30,on?'rgb(120 200 255/.26)':'rgb(120 200 255/.12)');const p=pol(R*.74,a),q=pol(R*1.24,a);cx.beginPath();cx.moveTo(p[0],p[1]);cx.lineTo(q[0],q[1]);cx.strokeStyle='rgb(169 220 255/.16)';cx.lineWidth=1;cx.stroke()}
+ ringLine(R*1.24,'rgb(169 220 255/.55)',1.2);ringLine(R*1.17,'rgb(169 220 255/.2)');ringLine(R*.74,'rgb(169 220 255/.3)');
+ for(let i=0;i<365;i+=3){const a=i/365*360-15,p=pol(R*1.24,a),q=pol(R*1.265,a);cx.beginPath();cx.moveTo(p[0],p[1]);cx.lineTo(q[0],q[1]);cx.strokeStyle='rgb(169 220 255/.35)';cx.stroke()}
+ const e=cur.reduce((s,c)=>s+c[0],0),k=cur.reduce((s,c)=>s+c[1],0),T=e+k;
+ if(T>0){const m=e/T*360,g=e&&k?1.2:0;if(e)wedge(R*.65,R*.695,-15+g,-15+m-g,mix(CE,1));if(k)wedge(R*.65,R*.695,-15+m+g,345-g,mix(CS,1))}
+ for(const[a,t,m]of payDays){if(play&&m>play)continue;const p=pol(R*1.205,a);cx.globalAlpha=S.m&&S.m!==m?.25:1;cx.beginPath();cx.arc(p[0],p[1],W<600?1.8:2.8,0,7);cx.fillStyle=t===E?'#a9dcff':'#ffb09c';cx.fill()}
+ cx.globalAlpha=1;hit=[];
+ const w=R*.075,sh=R*.044,gap=Math.max(1.5,R*.009),list=cur.map((c,i)=>({i,c,z:pol(R*.96,i*30)[2]})).sort((a,b)=>a.z-b.z),labels=[];
+ for(const{i,c}of list){
+  const a=(i*30+yaw)*Math.PI/180,X=R*.96*Math.sin(a),Z=R*.96*Math.cos(a),tx=Math.cos(a),tz=-Math.sin(a),rx=Math.sin(a),rz=Math.cos(a);
+  /* 직전년 표시를 켜면 화면에서 왼쪽에 직전년, 오른쪽에 올해 탑을 나란히 세운다 */
+  const two=S.prev&&prevRows().length>0,hw=two?w*.74:w,off=two?w*1.05:0,G=ghost[i]||[0,0],dim=S.m&&S.m!==i+1,tot=c[0]+c[1],base=pj(X+off,0,Z),foot=pj(X,0,Z);
+  cx.globalAlpha=dim?.28:1;
+  if(tot>0){const g=cx.createRadialGradient(0,0,0,0,0,w*3.4);g.addColorStop(0,'rgb(90 180 255/.6)');g.addColorStop(1,'rgb(90 180 255/0)');cx.save();cx.translate(base[0],base[1]);cx.scale(1,Math.sin(P));cx.fillStyle=g;cx.fillRect(-w*4,-w*4,w*8,w*8);cx.restore()}
+  const hOf=u=>{const k=Math.ceil(u-1e-6);return k>0?(k-1)*(sh+gap)+sh*(u-k+1):0};
+  /* 블록 한 칸 = step원, 마지막 칸은 남은 만큼만. 색 경계는 실제 금액 위치에서 나눈다 */
+  const tower=(dx,[e,k],ce,cs)=>{const cells=e+k,pt=(u,v,y)=>pj(X+dx+tx*u*hw+rx*v*hw,y,Z+tz*u*hw+rz*v*hw);
+   const slab=(y0,y1,C,lift)=>{const q=[[-1,-1],[1,-1],[1,1],[-1,1]],lo=q.map(([u,v])=>pt(u,v,y0)),hi=q.map(([u,v])=>pt(u,v,y1)),n=[a+Math.PI,a+Math.PI/2,a,a-Math.PI/2];
+    for(let f=0;f<4;f++){if(Math.cos(n[f])<=.02)continue;const g=(f+1)%4,l=.62+.34*Math.max(0,Math.cos(n[f]+.7));path([lo[f],lo[g],hi[g],hi[f]]);cx.fillStyle=mix(C,Math.min(1.5,l+lift*.3));cx.fill()}
+    path(hi);cx.fillStyle=mix(C,1.42);cx.fill()};
+   for(let j=0,n=Math.ceil(cells-1e-6);j<n;j++){const y0=j*(sh+gap),top=Math.min(1,cells-j),k0=Math.max(0,Math.min(top,e-j)),li=j/14;
+    if(k0>.001)slab(y0,y0+sh*k0,ce,li);if(top-k0>.001)slab(y0+sh*k0,y0+sh*top,cs,li)}
+   const p=pt(0,0,hOf(cells));return[p[0],p[1]-(cells>0?hw*.75+9:0)]};
+  const pp=two?tower(-off,G,PE,PS):null,tp=tower(off,c,CE,CS);
+  labels.push([i,vals[i]||0,tp[0],tp[1],foot[0],foot[1]+w*1.05+11,dim,!vals[i]&&i+1>last[1],pp&&last[0][i]?pp:null]);
+  hit.push([i+1,foot[0]-w*1.7-off*.6,foot[0]+w*1.7+off*.6,Math.min(tp[1],pp?pp[1]:1e9)-20,foot[1]+w+22]);
+ }
+ cx.textAlign='center';cx.textBaseline='middle';cx.lineJoin='round';cx.strokeStyle='#050a1c';cx.lineWidth=4;
+ const f=W<600?13:16,tx=(s,x,y,c,o)=>{cx.font=o;cx.strokeText(s,x,y);cx.fillStyle=c;cx.fillText(s,x,y)};
+ /* 나란한 두 숫자가 겹치면 더 높은 탑의 숫자를 올린다 */
+ for(const l of labels){const q=l[8];if(q&&!l[7]&&Math.abs(q[1]-l[3])<f+2&&l[2]-q[0]<f*2.5){if(q[1]<l[3])q[1]=l[3]-f-3;else l[3]=q[1]-f-3}}
+ for(const[i,t,x,y,fx,fy,dim,soon,q]of labels){cx.globalAlpha=dim?.5:1;const hitV=labels.some(l=>l[0]!==i&&(!l[7]&&Math.abs(l[2]-fx)<f*2.2&&Math.abs(l[3]-fy)<f||l[8]&&Math.abs(l[8][0]-fx)<f*2.2&&Math.abs(l[8][1]-fy)<f));
+  tx(i+1+'월',fx+(hitV?Math.sign(fx-W/2)*f*2.4:0),fy,'#b9cbe6',`400 ${f-1}px Oxanium,"IBM Plex Sans KR",sans-serif`);
+  if(q)tx(man(last[0][i]),q[0],q[1],'#a3b1c9',`400 ${f-(W<600?0:1)}px Oxanium,sans-serif`);
+  if(!soon&&(!play||i<play))tx(man(t),x,y,'#fff',`600 ${f+1}px Oxanium,sans-serif`)}
+ cx.globalAlpha=1;
+}
+let home=null;
+const tick=()=>{raf=0;let live=false;const go=(v,g,eps)=>{const d=g-v;if(Math.abs(d)<=eps)return g;live=true;return v+d*.14};
+ cur=cur.map((c,i)=>c.map((v,j)=>go(v,play&&i>=play?0:goal[i][j],.01)));if(home!=null){yaw=go(yaw,home,.1);if(yaw===home)home=null}paint();if(live)raf=requestAnimationFrame(tick)};
+const kick=()=>{if(calm){cur=goal.map((c,i)=>play&&i>=play?[0,0]:[...c]);if(home!=null)yaw=home;home=null;paint()}else if(!raf)raf=requestAnimationFrame(tick)};
+
+/* 작년 같은 기간: 올해가 진행 중이면 마지막 조회일과 같은 날짜까지만 비교한다 */
+function yoy(R){
+ const P=prevRows();if(!P.length)return[];const day=asofOf(S.y),md=+day.slice(0,4)>S.y?'12-31':day.slice(5),part=md!=='12-31'&&(!S.m||S.m>=+md.slice(0,2));
+ const a=sum(R,S.base),p=sum(pick('',P).filter(x=>x.d.slice(5)<=md),S.base),d=a-p;
+ if(S.m>+md.slice(0,2)){const f=sum(pick('',P),S.base);return[[`${S.y-1}년 ${S.m}월`,won(f)+'<span class="yoy">아직 조회하지 않은 달</span>']]}
+ return[[`${S.y-1}년 `+(S.m?S.m+'월':'같은 기간')+(part?` (${+md.slice(0,2)}월 ${+md.slice(3)}일까지)`:''),won(p)+`<span class="yoy ${p&&d?d>0?'up':'dn':''}">${p?`${d<0?'▼':d>0?'▲':''} ${won(Math.abs(d))} ${d<0?'감소':d>0?'증가':'변동 없음'} (${d<0?'-':'+'}${pct(Math.abs(d),p)})`:'작년에는 입금 없음'}</span>`]]}
+function core(){const R=pick().filter(x=>!play||x.m<=play),t=sum(R,S.base);$('cap').textContent=(play?`1월부터 ${play}월까지 `:S.m?S.m+'월 ':'')+(S.base==='net'?'세후 수령액':'세전 금액');$('big').textContent=won(t);$('mix').textContent=t?'ETF '+pct(sum(R.filter(x=>x.t===E),S.base),t):S.acc.length?'내역 없음':'계좌를 하나 이상 체크하세요'}
+function draw(){
+ analysis();
+ const b=S.base,R=pick(),G=sum(R,'gross'),X=sum(R,'tax'),all=S.acc.length===A.length;
+ document.querySelectorAll('#type button').forEach(e=>e.setAttribute('aria-pressed',e.dataset.t===S.type));
+ document.querySelectorAll('#base button').forEach(e=>e.setAttribute('aria-pressed',e.dataset.b===b));
+ document.querySelectorAll('#months button').forEach(e=>e.setAttribute('aria-pressed',+e.dataset.m===S.m));
+ $('reset').disabled=all&&!S.type&&!S.m&&!S.n;
+ $('kpi').innerHTML=[[b==='net'?'세전 금액':'세후 수령액',won(b==='net'?G:G-X)],['원천세, 세전의 '+pct(X,G),won(X)],['입금 건수',R.length+'건'],S.m?['그해 비중',pct(sum(R,b),sum(pick('m'),b))]:['월평균',won(sum(R,b)/span())],...yoy(R)].map(([l,v])=>`<div><small>${l}</small><b class="num">${v}</b></div>`).join('');
+ const M=pick('m');goal=[...Array(12)].map((_,i)=>[E,'주식배당금'].map(t=>sum(M.filter(x=>x.m===i+1&&x.t===t),b)));
+ const PV=prevRows(),pr=pick('m',PV),p2=goal.map((_,i)=>[E,'주식배당금'].map(t=>sum(pr.filter(x=>x.m===i+1&&x.t===t),b))),pm=p2.map(v=>v[0]+v[1]),seen=asofOf(S.y),mx=Math.max(1,...goal.map(a=>a[0]+a[1]),...(S.prev?pm:[]));last=[pm,+seen.slice(0,4)>S.y?12:+seen.slice(5,7)];step=[1,2,5].flatMap(k=>[1e2,1e3,1e4,1e5,1e6].map(p=>k*p)).sort((p,q)=>p-q).find(k=>mx/k<=14)||5e6;vals=goal.map(g=>g[0]+g[1]);won2=goal;goal=goal.map(g=>g.map(v=>v/step));ghost=p2.map(g=>g.map(v=>v/step));$('cmp').hidden=!PV.length||!S.prev;$('cmp').innerHTML=`<i style="background:rgb(${PE})"></i><i style="background:rgb(${PS})"></i>왼쪽 흐린 막대는 ${S.y-1}년 같은 달`;$('prev').disabled=!PV.length;$('prev').checked=!!S.prev&&PV.length>0;$('prevt').textContent='직전년 분배금 표시'+(PV.length?'':` (${S.y-1}년 내역 없음)`);
+ $('unit').textContent=`블록 한 칸 ${step>=1e4?ko(step/1e4)+'만':ko(step)}원`+(S.n?`, ${S.n}만 보는 중`:'');
+ payDays=[...new Map(M.map(x=>[x.d+x.t,[dayDeg(x),x.t,x.m]])).values()];core();kick();
+ const ga=group(pick('a'),'a',b),ta=sum(pick('a'),b),ma=ga[0]?.[1]||1;
+ $('acc').innerHTML=`<label class="all"><input type="checkbox" id="acc-0" value=""${all?' checked':''}><span>전체 선택</span></label>`+A.map(a=>[a,ga.find(g=>g[0]===a)?.[1]||0]).map(([a,v],i)=>{const r=pick('a').filter(x=>x.a===a),e=sum(r.filter(x=>x.t===E),b);return`<label><input type="checkbox" id="acc-${i+1}" value="${esc(a)}"${S.acc.includes(a)?' checked':''}><span class="${S.acc.includes(a)?'':'off'}"><span class="l"><span>${esc(a)}</span><span class="num">${won(v)}</span></span><span class="bar">${e?`<i style="width:${e/ma*100}%;background:var(--etf)"></i>`:''}${v-e>0?`<i style="width:${(v-e)/ma*100}%;background:var(--stk)"></i>`:''}</span><small class="num">${pct(v,ta)}</small></span></label>`}).join('');$('acc-0').indeterminate=!all&&S.acc.length>0;
+ pattern();facts();
+ const N=pick('n'),gs=group(N,'n',b),ts=sum(N,b),cell=new Map;for(const x of N){const k=x.n+x.m;cell.set(k,(cell.get(k)||0)+x[b])}const mc=Math.max(1,...cell.values());
+ $('stk').innerHTML=`<div class="sr hd"><span></span><span class="c">${goal.map((_,i)=>`<span>${i+1}</span>`).join('')}</span><span class="r">합계</span></div>`+gs.map(([n,v])=>`<button class="sr${S.n&&S.n!==n?' off':''}" data-n="${esc(n)}" aria-pressed="${S.n===n}"><span style="overflow-wrap:anywhere">${esc(n)}</span><span class="c">${goal.map((_,i)=>{const c=cell.get(n+(i+1))||0;return`<i data-tip="${c?esc(`${n}|${i+1}월 ${won(c)}`):''}" style="height:${c/mc*100}%;background:${c?col(typeOf[n]):'#1a2338'}"></i>`}).join('')}</span><span class="r num">${won(v)}<br><small>${pct(v,ts)}</small></span></button>`).join('');
+ const C=[['d','지급일','tl'],['n','종목','tl'],['a','계좌','tl'],['t','구분','tl'],['gross','세전',''],['tax','원천세',''],['net','세후','']],L=[...R].sort((p,q)=>(p[S.sort]<q[S.sort]?-1:p[S.sort]>q[S.sort]?1:0)*S.dir),by=S.sort==='d';
+ $('cnt').textContent=`${R.length}건, 지급일 ${new Set(R.map(x=>x.d)).size}일. 제목을 누르면 정렬됩니다.`;
+ const day=d=>{const q=L.filter(x=>x.d===d);return`<tr class="sub"><td class="tl" colspan="4">${+d.slice(5,7)}월 ${+d.slice(8)}일 합계 ${q.length}건</td>`+['gross','tax','net'].map(k=>`<td class="num">${ko(sum(q,k))}</td>`).join('')+'</tr>'};
+ $('det').innerHTML='<thead><tr>'+C.map(([k,l,c])=>`<th class="${c}" aria-sort="${S.sort===k?(S.dir>0?'ascending':'descending'):'none'}"><button data-s="${k}">${l}${S.sort===k?(S.dir>0?' ▲':' ▼'):''}</button></th>`).join('')+'</tr></thead><tbody>'+L.map((x,i)=>(by&&L[i-1]?.d!==x.d?day(x.d):'')+'<tr>'+C.map(([k,,c])=>`<td class="${c||'num'}">${typeof x[k]==='number'?ko(x[k]):esc(x[k])+(k==='n'&&fresh.has(keyOf(x))?'<span class="new">새 입금</span>':'')}</td>`).join('')+'</tr>').join('')+'</tbody>';
+}
+function pattern(){
+ const s=$('pat'),w=s.clientWidth;if(!w)return;const L=36,rh=w<600?25:31,h=rh*12+34,X=d=>L+(d-.5)/31*(w-L-8),Y=m=>m*rh-2,rows=pick(),b=S.base,o=new Map;
+ for(const x of rows){const k=x.d+x.t;o.set(k,o.get(k)||{x,v:0,l:[]});const q=o.get(k);q.v+=x[b];q.l.push(x.n)}
+ const mx=Math.max(1,...[...o.values()].map(q=>q.v)),rm=w<600?14:20;s.setAttribute('viewBox',`0 0 ${w} ${h}`);s.style.height=h+'px';
+ s.innerHTML=(inWin?[[1.5,6.5],[16.5,20.5]]:[]).map(([a,c])=>`<rect x="${X(a)}" y="4" width="${X(c)-X(a)}" height="${rh*12+4}" rx="6" fill="#0f1d3d"/>`).join('')+goal.map((_,i)=>`<line x1="${L}" x2="${w}" y1="${Y(i+1)}" y2="${Y(i+1)}" stroke="#1a2338"/><text x="0" y="${Y(i+1)+4}">${i+1}월</text>`).join('')+[1,5,10,15,20,25,31].map(d=>`<text x="${X(d)}" y="${h-6}" text-anchor="middle">${d}일</text>`).join('')+[...o.values()].sort((p,q)=>q.v-p.v).map(q=>`<circle data-tip="${esc(`${q.x.m}월 ${+q.x.d.slice(8)}일 ${won(q.v)}|${[...new Set(q.l)].join(', ')}`)}" cx="${X(+q.x.d.slice(8))}" cy="${Y(q.x.m)}" r="${Math.max(2.5,Math.sqrt(q.v/mx)*rm)}" fill="${col(q.x.t)}" fill-opacity=".9" stroke="#05070d" stroke-width="1.5"/>`).join('')}
+
+/* 고른 해의 전체 내역으로 제목, 문장, 계좌 목록을 다시 만든다 */
+function setData(){
+ const ys=Object.keys(book).filter(y=>book[y].rows.length).map(Number).sort();if(!ys.includes(S.y))S.y=ys.at(-1);
+ const all=!S.acc||S.acc.length===A.length,y=S.y;D=book[y].rows;A=[...new Set([...group(D,'a','net'),...group(prevRows(),'a','net')].map(x=>x[0]))];typeOf=Object.fromEntries(D.map(x=>[x.n,x.t]));
+ S.acc=all?A:A.filter(a=>S.acc.includes(a));if(S.n&&!typeOf[S.n])S.n='';
+ $('year').hidden=ys.length<2;$('year').innerHTML=ys.map(v=>`<button data-y="${v}" aria-pressed="${v===y}">${v}년</button>`).join('');
+ const N=sum(D,'net'),h2=sum(D.filter(x=>x.m>6),'net');
+ const win=d=>d>=2&&d<=6||d>=17&&d<=20;inWin=D.some(x=>x.t===E)&&D.every(x=>x.t!==E||win(+x.d.slice(8)));
+ $('h1').textContent=y+'년 분배금·배당금';$('ph').textContent=inWin?'ETF 분배금은 월초와 중순에만 들어왔습니다':'날짜별 입금 패턴';
+ $('lead').textContent=`세후 ${ko(N/1e4)}만원을 받았`+(h2?`고, 그중 ${pct(h2,N)}가 하반기에 들어왔습니다.`:'습니다.');
+ const days=Object.values(book[y].asof).sort(),lo=days[0],hi=days.at(-1);
+ $('asof').textContent=lo===hi?`${hi}까지 조회한 내역`:`계좌별로 ${lo}~${hi}까지 조회한 내역`;
+ $('src').textContent=`출처: 키움증권 위탁종합거래내역(kt00015)의 분배금·배당금 입금, ${y}-01-01~${hi.slice(0,4)>y?y+'-12-31':hi}, ${days.length}개 계좌. 계좌번호는 넣지 않았습니다. 월평균은 입금이 없던 달도 포함해 ${span()}개월로 나눈 값입니다.`;
+}
+/* 네 항목: 월을 고르면 그 달, 아니면 한 해 전체. 계좌·구분·종목 필터는 반영하지 않는다 */
+function facts(){
+ const Q=S.m?D.filter(x=>x.m===S.m):D,N=sum(Q,'net'),w=S.m?S.m+'월':S.y+'년',g=group(Q,'n','net'),tax=sum(Q,'tax'),base=tax/.154,tg=sum(Q.filter(x=>x.a.includes('(과세)')),'gross');
+ $('fnote').textContent=`${w} 전체 내역 기준이며 계좌·구분·종목 필터는 반영하지 않습니다.`;
+ if(!Q.length){$('facts').innerHTML=`<li><b>입금 없음</b>${w}에는 분배금·배당금이 들어오지 않았습니다.</li>`;return}
+ const cc=sum(Q.filter(x=>x.n.includes('커버드콜')),'net'),k=g.length>3?3:1;
+ const bm=S.m||group(D,'m','net')[0][0],[bn,bv]=group(D.filter(x=>x.m===bm),'n','net')[0],alt=group(D.filter(x=>!(x.m===bm&&x.n===bn)),'m','net')[0]?.[0];
+ const list=[[pct(cc,N),`이름에 커버드콜이 들어간 ETF의 비중, ${won(cc)}`],
+  k===3?[pct(g.slice(0,3).reduce((s,x)=>s+x[1],0),N),'상위 3개 종목이 차지하는 비중'+(S.m?`. ${g.slice(0,3).map(x=>esc(x[0])).join(', ')}`:'')]:[g.length+'개 종목',`${w}에 입금된 종목 수`],
+  [won(bv),S.m?`${w}에 가장 많이 입금된 ${esc(bn)}. 그달 수령액의 ${pct(bv,N)}입니다.`:`가장 많이 받은 ${bm}월의 ${esc(bn)} 입금액.`+(alt&&alt!==bm?` 이것을 빼면 ${alt}월이 가장 많은 달입니다.`:'')],
+  [tax?(base<1e4?won(base):`약 ${ko(base/1e4)}만원`):'0원',(tax?'세율 15.4%로 역산한 과세 대상(추정).':'원천세를 뗀 입금이 없습니다.')+` 과세 계좌의 세전 수령액은 ${won(tg)}입니다.`]];
+ $('facts').innerHTML=list.map(([b,t])=>`<li><b class="num">${b}</b>${t}</li>`).join('')}
+const span=()=>{const hi=Object.values(book[S.y].asof).sort().at(-1);return+hi.slice(0,4)>S.y?12:+hi.slice(5,7)};
+
+/* 분석 화면: 사용자가 준 2026.html의 네 분석을 같은 데이터(D)와 필터에 연결한 것 */
+const TAX=.154,LIMIT=2e7,sec=n=>/삼성전자|SK하이닉스|반도체/.test(n)?'반도체':/미국.*(나스닥|테크|성장)/.test(n)?'미국 테크·성장':/배당|밸류업|주주환원/.test(n)?'고배당·밸류업':/200|코스닥150|S&P500|코스피/.test(n)?'지수형':/현대차|기아|자동차/.test(n)?'자동차':/태양광|ESS|친환경|2차전지/.test(n)?'친환경·ESS':'기타';
+const RC=['#58b3cd','#8f7ad6'],PC=['#00a888','#d28e05','#9887ef'],AC=['#00a888','#d28e05','#e24d8b','#0aac23','#9887ef'],accCol=a=>AC[A.indexOf(a)%AC.length],isUS=n=>n.includes('미국'),free=x=>!x.a.includes('(과세)'),mon=v=>man(v)+'만';
+const kp=l=>`<div class="kp">${l.map(([a,b,c])=>`<div><small>${a}</small><b class="num">${b}</b><p class="mut">${c||''}</p></div>`).join('')}</div>`;
+const leg=l=>`<div class="key">${l.map(([n,c])=>`<span><i style="background:${c}"></i>${esc(n)}</span>`).join('')}</div>`;
+const head=(t,p)=>`<h2>${t}</h2><p class="mut">${p}</p>`;
+/* 월별 누적 막대. se=[이름,색,12개월 값] */
+const cols=se=>{const t=[...Array(12)].map((_,i)=>se.reduce((s,x)=>s+x[2][i],0)),mx=Math.max(1,...t),hi=span();return(se.length>1?leg(se):'')+`<div class="cols">${t.map((v,i)=>`<button data-m="${i+1}" aria-pressed="${S.m===i+1}" class="${S.m&&S.m!==i+1?'off':''}" aria-label="${i+1}월 ${won(v)}" data-tip="${esc(`${i+1}월 ${won(v)}|${v?se.filter(x=>x[2][i]).map(x=>x[0]+' '+won(x[2][i])).join(', '):i<hi?'입금 없음':'아직 조회하지 않은 달'}`)}"><span class="st"><span class="num">${v?man(v):i<hi?'0':''}</span>${[...se].reverse().filter(x=>x[2][i]).map(x=>`<i style="height:${x[2][i]/mx*86}%;background:${x[1]}"></i>`).join('')}</span><small>${i+1}월</small></button>`).join('')}</div>`};
+const by=(R,b)=>[...Array(12)].map((_,i)=>sum(R.filter(x=>x.m===i+1),b));
+/* 가로 막대. [이름, 값 글자, [[값,색,설명]], 버튼 속성] */
+const bars=(l,mx)=>`<div class="hb">${l.map(([n,v,sg,at])=>`<${at?'button '+at:'div'} class="hr"><span>${esc(n)}</span><span class="bar">${sg.filter(g=>g[0]>0).map(g=>`<i data-tip="${esc(g[2])}" style="width:${g[0]/mx*100}%;background:${g[1]}"></i>`).join('')}</span><span class="num">${v}</span></${at?'button':'div'}>`).join('')}</div>`;
+/* cap이 없으면 가운데 글자와 옆 목록 없이 원만 그린다 */
+const ring=(l,cap)=>{const T=l.reduce((s,x)=>s+x[1],0);let o=0;return`<div class="ring"><svg viewBox="0 0 120 120" role="img" aria-label="${esc(l.map(x=>x[0]+' '+pct(x[1],T)).join(', '))}">${l.map(([n,v,c])=>{const p=T?v/T*100:0,g=p>2&&p<99.9?.8:0,s=p?`<circle data-tip="${esc(`${n} ${pct(v,T)}|${won(v)}`)}" cx="60" cy="60" r="${cap?48:49}" pathLength="100" fill="none" stroke="${c}" stroke-width="${cap?13:19}" stroke-dasharray="${p-g} ${100-p+g}" stroke-dashoffset="${-o}" transform="rotate(-90 60 60)"/>`:'';o+=p;return s}).join('')}${cap?`<text x="60" y="57">${esc(cap)}</text><text x="60" y="75" class="v">${mon(T)}원</text></svg><ul>${l.map(([n,v,c])=>`<li><i style="background:${c}"></i>${esc(n)}<b class="num">${pct(v,T)}</b><small class="num">${won(v)}</small></li>`).join('')}</ul>`:'</svg>'}</div>`};
+const tbl=(h,b)=>`<div class="scroll" tabindex="0" role="region" aria-label="표"><table><thead><tr>${h.map((x,i)=>`<th class="${i?'':'tl'}"><span class="hc">${x}</span></th>`).join('')}</tr></thead><tbody>${b.join('')}</tbody></table></div>`;
+const none='<p class="mut empty">고른 조건에 맞는 입금이 없습니다.</p>';
+const V={
+tax(b){
+ const t=sum(D,'tax'),est=t/TAX,rem=LIMIT-est,p=est/LIMIT*100,fr=sum(D.filter(free),'net'),frG=sum(D.filter(free),'gross'),tg=sum(D.filter(x=>!free(x)),'gross'),st=p>=100?['한도 초과','#eb6263']:p>=80?['주의 구간','#d28e05']:['여유 있음','#0aac23'];
+ const M=pick('m'),R=pick().filter(x=>!free(x)),o=group(R,'n','gross').map(([n,g])=>{const q=R.filter(x=>x.n===n),x=sum(q,'tax');return{n,t:q[0].t,g,x,r:g?x/g*100:0}}).sort((p,q)=>q.r-p.r||q.g-p.g);
+ return kp([['추정 과세 대상 소득',won(est),`원천세 ${won(t)} ÷ 15.4%`],['종합과세 기준까지',rem>=0?won(rem):won(-rem)+' 초과',`2,000만원의 ${pct(est,LIMIT)} 사용`],['절세 계좌 수령액',won(fr),`전체 세후 수령액의 ${pct(fr,sum(D,'net'))}`],['절세액 상한',won(frG*TAX),'모두 15.4%로 과세됐다고 가정한 최대치']])
+ +`<div class="blk">${head('금융소득종합과세 기준 (연 2,000만원)',`과세 계좌의 세전 수령액 ${mon(tg)}원 가운데 과세 대상은 약 ${mon(est)}원으로 추정합니다. 이자와 다른 증권사의 금융소득은 들어 있지 않습니다.`)}<div class="gauge"><i style="width:${Math.min(100,p)}%"></i><em style="left:50%"></em><em style="left:80%"></em></div><div class="gl num"><span>0원</span><span style="left:50%">1,000만</span><span style="left:80%">1,600만</span><span>2,000만</span></div><p class="stt"><i style="background:${st[1]}"></i>${st[0]}, 현재 추정 ${mon(est)}원 (${p.toFixed(1)}%)</p><p class="mut">위 네 값과 이 막대는 ${S.y}년 전체 계좌 기준이라 필터를 따르지 않습니다.</p></div>`
+ +`<div class="blk">${head('월별 원천세','단위 만원, 월을 누르면 그 달만 봅니다')}${sum(M,'tax')?cols([['ETF 분배금','var(--etf)',by(M.filter(x=>x.t===E),'tax')],['주식 배당금','var(--stk)',by(M.filter(x=>x.t!==E),'tax')]]):'<p class="mut empty">고른 조건에서는 뗀 원천세가 없습니다.</p>'}</div>`
+ +`<div class="blk">${head('과세 계좌 종목별 실효세율','원천세를 세전 금액으로 나눈 값')}${o.length?tbl(['종목','실효세율','','원천세','세전','구분'],o.map(x=>`<tr><td class="tl">${esc(x.n)}</td><td class="num"><b>${x.r.toFixed(2)}%</b></td><td class="rb"><span class="bar"><i style="width:${x.r/15.4*100}%;background:${col(x.t)}"></i></span></td><td class="num">${won(x.x)}</td><td class="num">${won(x.g)}</td><td>${x.r===0?'원천세 없음':x.r<2?'매우 낮음':x.r<10?'일부 과세':'일반 과세'}</td></tr>`)):none}</div>`},
+flow(b){
+ const M=pick('m'),T=sum(M,b),hi=span(),h2=M.filter(x=>x.m>6),lo=Math.max(1,hi-2),q=sum(M.filter(x=>x.m>=lo),b)/(hi-lo+1),h=hi>6?sum(h2,b)/(hi-6):0,e=sum(M.filter(x=>x.t===E),b),day=x=>+x.d.slice(8);
+ const P=[['월초 (1~10일)',x=>day(x)<11],['월중 (11~20일)',x=>day(x)>10&&day(x)<21],['월말 (21일 이후)',x=>day(x)>20]].map(([n,f],i)=>({n,c:PC[i],r:M.filter(f)})),es=M.filter(x=>x.t===E),ks=M.filter(x=>x.t!==E),top=[...P].sort((x,y)=>sum(y.r,b)-sum(x.r,b))[0];
+ return kp([['월평균',won(T/hi),`입금 없는 달도 넣은 ${hi}개월 평균`],['하반기 월평균',hi>6?won(h):'아직 없음',hi>6?`1년으로 환산하면 ${won(h*12)}`:'7월 입금부터 계산합니다'],['최근 3개월 월평균',won(q),`${lo===hi?hi:lo+'~'+hi}월, 1년으로 환산하면 ${won(q*12)}`],['ETF 분배금 비중',pct(e,T),won(e)]])
+ +(T?`<div class="blk two"><div>${head('월초, 월중, 월말 현금흐름','단위 만원, 월을 누르면 그 달만 봅니다')}${cols(P.map(p=>[p.n,p.c,by(p.r,b)]))}</div><div>${head('구간별 수령 비중',`${top.n.split(' ')[0]}에 가장 많이 들어왔습니다`)}${ring(P.map(p=>[p.n,sum(p.r,b),p.c]),'합계')}<ul class="mini">${P.map(p=>`<li>${p.n}<span class="num">${p.r.length}건, 월평균 ${mon(sum(p.r,b)/hi)}원</span></li>`).join('')}</ul></div></div>`
+ +`<div class="blk"><div class="hx"><div>${head('매달 받는 ETF와 보너스인 주식 배당','단위 만원, 주식 배당을 빼면 기본 월수입만 보입니다')}</div><label class="ck"><input type="checkbox" id="nostk"${S.nostk?' checked':''}>주식 배당 제외하고 보기</label></div>${cols([['ETF 분배금','var(--etf)',by(es,b)],...(S.nostk?[]:[['주식 배당금','var(--stk)',by(ks,b)]])])}</div>`:none)+'<p class="mut">이 화면은 한 해 흐름을 보는 곳이라 월을 골라도 합계와 평균은 한 해 기준입니다.</p>'},
+mix(b){
+ const R=pick(),T=sum(R,b),f=(k)=>sum(R.filter(k),b),us=f(x=>isUS(x.n)),cc=f(x=>x.n.includes('커버드콜')),se=f(x=>sec(x.n)==='반도체'),G=group(R,'n',b),so=new Map;for(const[n,v]of G)so.set(sec(n),(so.get(sec(n))||0)+v);
+ const SL=[...so].sort((p,q)=>q[1]-p[1]),cur=so.has(S.sec)?S.sec:'',L=G.filter(([n])=>!cur||sec(n)===cur),ls=(u)=>G.filter(([n])=>isUS(n)===u).map(x=>x[0]);
+ return kp([['국내 자산 비중',pct(T-us,T),won(T-us)],['미국 자산 비중',pct(us,T),won(us)],['커버드콜 비중',pct(cc,T),won(cc)],['반도체 비중',pct(se,T),won(se)]])+(T?`<div class="blk reg">${head('지역별 분배금 비중 (국내 vs 미국)',us*2>T?'국내 상장 미국자산 중심의 원화 현금흐름 포트폴리오':'국내 상장 국내자산 중심의 원화 현금흐름 포트폴리오')}${ring([['국내 자산',T-us,RC[0]],['미국 자산',us,RC[1]]])}${leg([['국내 자산',RC[0]],['미국 자산',RC[1]]])}<div class="rl">${[['🇰🇷','국내 자산',false,'#7fe3f5'],['🇺🇸','미국 자산',true,'#c4b5fd']].map(([f,n,u,c])=>`<div><b style="color:${c}">${f} ${n} (${ls(u).length}종목)</b><ul tabindex="0" aria-label="${n} 종목">${ls(u).map(x=>`<li>${esc(x)}</li>`).join('')||'<li>없음</li>'}</ul></div>`).join('')}</div></div><div class="blk">${head('섹터·전략별 집중도','누르면 아래 표가 그 섹터만 보여 줍니다')}${bars(SL.map(([n,v])=>[n,`${won(v)}<br><small>${pct(v,T)}</small>`,[[v,'var(--ice)',`${n} ${pct(v,T)}|${won(v)}`]],`data-sec="${esc(n)}" aria-pressed="${cur===n}"`]),SL[0][1])}</div>`
+ +`<div class="blk"><div class="hx"><div>${head('섹터별 종목 내역',(cur||'전체 섹터')+`, ${L.length}개 종목. 이름에 미국이 있으면 미국 자산으로 셉니다`)}</div>${cur?'<button class="pill" data-sec="">전체 보기</button>':''}</div>${tbl(['종목','비중','수령액','입금','지역','섹터'],L.map(([n,v])=>`<tr><td class="tl">${esc(n)}</td><td class="num">${pct(v,T)}</td><td class="num"><b>${won(v)}</b></td><td class="num">${R.filter(x=>x.n===n).length}건</td><td>${isUS(n)?'🇺🇸 미국':'🇰🇷 국내'}</td><td>${sec(n)}</td></tr>`))}</div>`:none)},
+acct(b){
+ const M=D.filter(x=>S.acc.includes(x.a)&&(!S.type||x.t===S.type)),G=group(M,'n',b);if(!G.length)return none;
+ const n=S.n&&G.some(g=>g[0]===S.n)?S.n:G.some(g=>g[0]===S.mx)?S.mx:G[0][0],Q=M.filter(x=>x.n===n),R=pick(),dup=group(R,'n',b).map(([k,v])=>[k,v,group(R.filter(x=>x.n===k),'a',b)]).filter(x=>x[2].length>1),mom=(v,p)=>p?`<small class="${v>p?'up':v<p?'dn':''}">${v>p?'▲':v<p?'▼':''}${Math.abs((v-p)/p*100).toFixed(0)}%</small>`:'';
+ const accs=A.filter(a=>Q.some(x=>x.a===a)),qm=by(Q,b);let pv=0;
+ return`<div class="two rev"><div>${head('여러 계좌에서 받은 종목',(S.m?S.m+'월에 ':'')+'두 개 이상 계좌로 입금된 종목의 계좌별 금액')}${dup.length?leg(A.filter(a=>dup.some(d=>d[2].some(x=>x[0]===a))).map(a=>[a,accCol(a)]))+bars(dup.map(([k,v,l])=>[k,won(v),[...l].sort((p,q)=>A.indexOf(p[0])-A.indexOf(q[0])).map(([a,w])=>[w,accCol(a),`${a} ${won(w)}|${k}의 ${pct(w,v)}`]),`data-mx="${esc(k)}" aria-pressed="${k===n}"`]),dup[0][1]):'<p class="mut empty">두 계좌 이상에서 받은 종목이 없습니다.</p>'}</div>
+ <div><div class="hx"><div>${head('종목별 월 추이',`${esc(n)}, 단위 만원`)}</div><select id="mxs" aria-label="종목 선택">${G.map(g=>`<option${g[0]===n?' selected':''}>${esc(g[0])}</option>`).join('')}</select></div>${accs.length===1?leg([[accs[0],accCol(accs[0])]]):''}${cols(accs.map(a=>[a,accCol(a),by(Q.filter(x=>x.a===a),b)]))}<ul class="chg">${qm.map((v,i)=>{if(!v)return'';const h=`<li>${i+1}월 <b class="num">${mon(v)}</b> ${pv?mom(v,pv):'<small>첫 수령</small>'}</li>`;pv=v;return h}).join('')}</ul></div></div>
+ <div class="blk">${head('전 종목 월별 수령액과 증감률','단위 만원, 증감률은 직전에 받은 달과 비교합니다. 종목을 누르면 위 그래프가 바뀝니다.')}${tbl(['종목',...qm.map((_,i)=>i+1+'월'),'합계'],G.map(([k,v])=>{let p=0;return`<tr class="mr" data-mx="${esc(k)}"><td class="tl fx"><button data-mx="${esc(k)}" aria-pressed="${k===n}">${esc(k)}</button></td>${by(M.filter(x=>x.n===k),b).map((c,i)=>{const h=`<td class="num${S.m===i+1?' on':''}">${c?man(c)+mom(c,p):'<span class="mut">-</span>'}</td>`;if(c)p=c;return h}).join('')}<td class="num"><b>${man(v)}</b></td></tr>`}))}</div>`}};
+function analysis(){
+ const t=S.tab,on=!!V[t];document.body.classList.toggle('an',on);document.querySelectorAll('#nav button').forEach(e=>e.setAttribute('aria-selected',e.dataset.tab===(on?t:'')));$('anb').parentNode.hidden=!on;
+ if(on){const x=$('anb').querySelector('.scroll:last-of-type')?.scrollLeft;$('anb').setAttribute('aria-label',$('nav').querySelector('[aria-selected=true]').textContent);$('anb').innerHTML=V[t](S.base);if(x)$('anb').querySelectorAll('.scroll').forEach(e=>e.scrollLeft=x)}else $('anb').textContent=''}
+$('anb').addEventListener('change',e=>{const{id,value,checked}=e.target;if(id==='nostk')S.nostk=checked;else if(id==='mxs'){S.mx=value;if(S.n)S.n=value}else return;draw();$(id)?.focus({preventScroll:true})});
+$('anb').addEventListener('click',e=>{const r=e.target.closest('tr[data-mx]');if(r&&!e.target.closest('button'))r.querySelector('button').click()});
+
+/* 조작 */
+let timer=0;const stop=()=>{clearInterval(timer);timer=0;play=0;$('play').textContent='1년 재생'};
+$('play').onclick=()=>{if(timer){stop();core();kick();return}S.m=0;draw();play=.5;cur=cur.map(()=>[0,0]);$('play').textContent='멈춤';const next=()=>{play=Math.floor(play)+1;if(play>12){stop();core();kick();return}core();kick()};next();timer=setInterval(next,650)};
+const tip=$('tip'),show=(t,x,y)=>{if(!t){tip.hidden=true;return}const[a,b]=t.split('|');tip.replaceChildren(Object.assign(document.createElement('b'),{textContent:a}),document.createElement('br'),b||'');tip.hidden=false;const r=tip.getBoundingClientRect();tip.style.left=Math.max(8,Math.min(innerWidth-r.width-8,x+14))+'px';tip.style.top=Math.max(8,y-r.height-12)+'px'};
+const holo=$('holo');let drag=null,moved=0;
+const at=e=>{const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;for(let i=hit.length;i--;){const[m,a,b,c,d]=hit[i];if(x>=a&&x<=b&&y>=c&&y<=d)return m}return 0};
+holo.onpointerdown=e=>{drag=[e.clientX,yaw];moved=0};
+addEventListener('pointermove',e=>{if(drag){const d=e.clientX-drag[0];if(Math.abs(d)>5&&!moved){moved=1;holo.classList.add('g');show()}if(moved){home=null;yaw=drag[1]+d*.35;if(!raf)paint()}return}
+ if(holo.contains(e.target)){const m=at(e);if(m!==hov){hov=m;holo.classList.toggle('h',!!m);if(!raf)paint()}const g=won2[m-1];show(m&&`${m}월 ${won(g[0]+g[1])}|ETF ${won(g[0])}, 주식 ${won(g[1])}${prevRows().length?`, ${S.y-1}년 같은 달 ${won(last[0][m-1])}`:''}`,e.clientX,e.clientY)}else{if(hov){hov=0;paint()}show(e.target.closest?.('[data-tip]')?.dataset.tip,e.clientX,e.clientY)}});
+addEventListener('pointerup',e=>{if(drag&&!moved&&holo.contains(e.target)){const m=at(e);if(m){stop();S.m=S.m===m?0:m;draw()}}drag=null;holo.classList.remove('g')});
+addEventListener('pointercancel',()=>{drag=null;holo.classList.remove('g')});addEventListener('scroll',()=>show(),{passive:true});
+document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t||t.id==='play')return;const d=t.dataset;let q='#'+t.id;
+ if(t.id==='reset'){S={...S,acc:A,type:'',m:0,n:''};home=-60;q='#play'}
+ else if('tab'in d){S.tab=d.tab;q=`[data-tab="${d.tab}"]`;scrollTo(0,0);t.scrollIntoView({block:'nearest',inline:'nearest'})}
+ else if('sec'in d){S.sec=S.sec===d.sec?'':d.sec;q=`[data-sec="${CSS.escape(S.sec)}"]`}
+ else if('mx'in d){S.mx=d.mx;if(S.n)S.n=d.mx;q=(t.closest('td')?'td ':'.hb ')+`[data-mx="${CSS.escape(d.mx)}"]`}
+ else if('t'in d){S.type=d.t;q=`[data-t="${d.t}"]`}else if(d.y){yearPicked=true;S.y=+d.y;S.m=0;S.n='';setData();q=`[data-y="${d.y}"]`}else if(d.b){S.base=d.b;q=`[data-b="${d.b}"]`}
+ else if(d.m){S.m=S.m===+d.m?0:+d.m;q=(t.closest('#anb')?'#anb ':'')+`[data-m="${d.m}"]`}
+ else if(d.n){S.n=S.n===d.n?'':d.n;q=`[data-n="${CSS.escape(d.n)}"]`}
+ else if(d.s){S.dir=S.sort===d.s?-S.dir:-1;S.sort=d.s;q=`[data-s="${d.s}"]`}else return;
+ stop();draw();document.querySelector(q)?.focus({preventScroll:true})});
+$('prev').onchange=e=>{S.prev=e.target.checked;try{localStorage.setItem('prev',S.prev?1:'')}catch{}stop();draw()};
+$('acc').addEventListener('change',e=>{const{id,value:v,checked:c}=e.target;S.acc=v?A.filter(a=>a===v?c:S.acc.includes(a)):c?A:[];stop();draw();$(id).focus({preventScroll:true})});
+const boot=d=>{let keep=false;try{keep=!!localStorage.getItem('prev')}catch{}S={...init,prev:keep,...d};setData();draw();const roCv=new ResizeObserver(size),roPat=new ResizeObserver(pattern);roCv.observe(cv);roPat.observe($('pat').parentNode);document.fonts?.ready.then(paint)};
+
+/* 입금내역 확인: 설치한 데스크톱 앱에서만 동작한다.
+   안드로이드 프로젝트의 local.properties(주소·키)와 Models.kt(계좌명)를 읽어, 앱과 같은 kt00015 조회를 curl로 보낸다.
+   키와 토큰은 curl의 표준입력으로만 넘기고 화면·저장소·로그 어디에도 남기지 않는다. */
+const PROJ='~/projects/STOCK_AGENT_ANDROID',KINDS={'수익분배금입금':E,'배당금입금':'주식배당금'},wait=ms=>new Promise(r=>setTimeout(r,ms));
+const today=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Seoul'});
+let desk=null,db=null,dl=null,yearPicked=false,dbReady=false,busy=false;
+async function settings(){
+ const read=(f,why)=>desk.fs.readFile(PROJ+f,'utf8').catch(e=>{throw/^ENOENT/.test(e.message)?Error(`${why} 파일을 찾지 못했습니다: ${PROJ+f}`):e});
+ const lp=await read('/local.properties','키움 키 설정'),kt=await read('/app/src/main/java/com/daemong/stockagent/data/model/Models.kt','계좌명');
+ const p=Object.fromEntries(lp.split(/\r?\n/).filter(l=>/^\s*KIWOOM_/.test(l)).map(l=>{const i=l.indexOf('=');return[l.slice(0,i).trim(),l.slice(i+1).trim().replace(/\\(.)/g,'$1')]}));
+ const base=(p.KIWOOM_BASE_URL||'').replace(/\/$/,'');if(!/^https:\/\/([a-z0-9-]+\.)*kiwoom\.com$/.test(base))throw Error('local.properties의 키움 주소가 올바르지 않습니다.');
+ const names=Object.fromEntries([...(kt.match(/ACCOUNT_NAMES[^=]*=\s*mapOf\(([\s\S]*?)\n\)/)?.[1]||'').matchAll(/"(\d+)"\s+to\s+"([^"]+)"/g)].map(m=>[m[1],m[2]]));
+ const known=[...new Set(Object.values(book).flatMap(b=>Object.keys(b.asof)))];
+ const acc=Object.keys(p).filter(k=>k.startsWith('KIWOOM_KEY_')).map((k,i)=>{const id=k.slice(11),n=names[id]||`계좌 ${i+1}`;return{name:known.find(a=>a===n||a.startsWith(n+'('))||n,key:p[k],secret:p['KIWOOM_SECRET_'+id]}}).filter(a=>a.key&&a.secret);
+ if(!acc.length)throw Error('local.properties에서 계좌 키를 찾지 못했습니다.');return{base,acc}}
+async function post(url,headers,body){
+ const q=s=>'"'+String(s).replace(/[\r\n]/g,'').replace(/\\/g,'\\\\').replace(/"/g,'\\"')+'"';
+ const input=[`url = ${q(url)}`,'request = "POST"','header = "Content-Type: application/json;charset=UTF-8"',...Object.entries(headers).map(([k,v])=>`header = ${q(`${k}: ${v}`)}`),`data = ${q(JSON.stringify(body))}`].join('\n')+'\n';
+ for(let n=0;;n++){
+  const o=await desk.childProcess.exec('/usr/bin/curl -q -sS -i --http1.1 --max-time 30 -K -',{input,timeout:40000});
+  if(o.code)throw Error('키움 서버에 연결하지 못했습니다. '+o.stderr.trim().slice(0,200));if(o.truncated)throw Error('키움 응답이 너무 길어 잘렸습니다.');
+  let t=o.stdout,h='';do{const i=t.search(/\r?\n\r?\n/);h=i<0?t:t.slice(0,i);t=i<0?'':t.slice(i).replace(/^\r?\n\r?\n/,'')}while(/^HTTP\/\S+ (1\d\d|200 connection)/i.test(h)&&/^HTTP\//.test(t));
+  const code=+h.match(/^HTTP\/\S+ (\d+)/)?.[1],head=k=>h.match(new RegExp('^'+k+':[ \\t]*(.*?)\\r?$','im'))?.[1]||'';
+  if(code===429&&n<3){await wait(2000*(n+1));continue}
+  let j;try{j=JSON.parse(t)}catch{j=null}
+  if(code!==200||!j||j.return_code)throw Error(j?.return_msg||`키움 응답 오류 (HTTP ${code||'없음'})`);
+  return{j,head}}}
+async function history(base,a,from,to,step){
+ const{j}=await post(base+'/oauth2/token',{},{grant_type:'client_credentials',appkey:a.key,secretkey:a.secret});if(!j.token)throw Error('키움 토큰이 비어 있습니다.');
+ const out={},num=v=>{const n=parseInt(String(v??'').trim()||'0',10);if(Number.isNaN(n))throw Error('키움 금액 형식을 읽지 못했습니다.');return n};
+ for(let y=from;y<=+to.slice(0,4);y++){const rows=out[y]=[];let cont='N',next='';
+  for(let pg=1;;pg++){if(pg>100)throw Error('조회할 내역이 너무 많아 멈췄습니다.');step(y,pg);
+   const{j:b,head}=await post(base+'/api/dostk/acnt',{authorization:'Bearer '+j.token,'api-id':'kt00015','cont-yn':cont,'next-key':next},{strt_dt:y+'0101',end_dt:y<+to.slice(0,4)?y+'1231':to.replaceAll('-',''),tp:'6',stk_cd:'',crnc_cd:'',gds_tp:'0',frgn_stex_code:'',dmst_stex_tp:'%',qry_sort_tp:'2'});
+   for(const r of b.trst_ovrl_trde_prps_array||[]){const t=KINDS[r?.rmrk_nm?.trim()],d=r?.trde_dt?.trim()||'';if(!t||!/^\d{8}$/.test(d)||+d.slice(0,4)!==y)continue;
+    rows.push({d:`${d.slice(0,4)}-${d.slice(4,6)}-${d.slice(6)}`,m:+d.slice(4,6),a:a.name,n:(r.stk_nm||'').trim(),t,gross:num(r.trde_amt),tax:num(r.incm_resi_tax),net:num(r.exct_amt)})}
+   cont=head('cont-yn');next=head('next-key');await wait(1000);if(cont!=='Y')break}}
+ return out}
+const say=(t,label,fn)=>{$('sync').hidden=false;$('msg').textContent=t;const b=$('act');b.hidden=!label;b.textContent=label||'';b.onclick=fn||null};
+/* 권한 창은 앱 창이 보일 때만 뜬다. 설치 직후처럼 숨은 것으로 잡히면 창을 띄우고 잠시 뒤 다시 묻는다 */
+async function allow(){
+ for(let n=0;;n++)try{if(await desk.permissions.state('full-access')==='granted')return;await desk.permissions.request(['full-access']);const st=await desk.permissions.state('full-access');if(st==='granted')return;throw Error(st==='denied'?'EPERM: denied':'NOTREADY: '+st)}
+ catch(e){if(!/^(ENOTSUP|NOTREADY)/.test(e.message)||n>=4)throw e;say('권한을 묻는 창을 여는 중입니다. 이 앱 창을 앞에 두고 잠시 기다려 주세요.');await desk.window.show().catch(()=>{});await wait(1200)}}
+async function refresh(){
+ if(busy)return;busy=true;const btn=$('check');btn.disabled=true;
+ try{
+  await allow();
+  say('안드로이드 프로젝트에서 키움 설정을 읽는 중입니다.');
+  const{base,acc}=await settings(),to=today(),got=[],bad=[];
+  for(const[i,a]of acc.entries()){btn.textContent=`조회 중 ${i+1}/${acc.length}`;
+   const from=Math.min(+to.slice(0,4),Math.max(2026,...Object.values(book).map(b=>+(b.asof[a.name]||'0').slice(0,4))));
+   try{const o=await history(base,a,from,to,(y,p)=>say(`${a.name} ${y}년 입금내역 ${p}쪽을 조회하는 중입니다.`));
+    for(const y in o)if(!o[y].length&&book[y]?.rows.some(x=>x.a===a.name))throw Error('조회 결과가 비어 있어 기존 내역을 유지했습니다.');got.push([a.name,o])}
+   catch(e){if(/^(EPERM|ENOSYS|ENOTSUP)/.test(e.message))throw e;bad.push([a.name,e.message])}}
+  /* 조회에 성공한 계좌만 그 해 내역을 새로 받은 것으로 바꾼다 */
+  const years=new Set,add=[];
+  for(const[name,o]of got)for(const y in o){const b=book[y]||={rows:[],asof:{}},left=new Map;for(const x of b.rows)if(x.a===name)left.set(keyOf(x),(left.get(keyOf(x))||0)+1);
+   for(const x of o[y]){const k=keyOf(x),c=left.get(k)||0;if(c)left.set(k,c-1);else add.push(x)}
+   b.rows=[...b.rows.filter(x=>x.a!==name),...o[y]].sort((p,q)=>p.d<q.d?-1:p.d>q.d?1:0);b.asof={...b.asof,[name]:to};years.add(y)}
+  let saved=true;if(got.length){fresh.clear();add.forEach(x=>fresh.add(keyOf(x)));
+   if(add.length){S={...S,y:+add.map(x=>x.d).sort().at(-1).slice(0,4),m:0,n:'',type:''};S.acc=null}
+   stop();setData();draw();
+   try{if(!db||!dbReady)throw 0;for(const y of years)await db.doc('deposits/'+y).set({rows:book[y].rows,asof:book[y].asof})}catch{saved=false}}
+  const head=!got.length?'조회하지 못했습니다.':add.length?`새 입금 ${add.length}건, 세후 ${won(sum(add,'net'))}을 추가했습니다.`:`${to}까지 확인했고 새 입금은 없습니다.`;
+  const why=[...new Set(bad.map(b=>b[1]))].map(m=>`${bad.filter(b=>b[1]===m).map(b=>b[0]).join(', ')}: ${m}`+(/IP/.test(m)?' (키움 REST API 사이트의 허용 IP에 이 Mac의 인터넷 주소를 등록해야 합니다.)':''));
+  say([head,bad.length&&got.length?'일부 계좌는 기존 내역을 유지했습니다.':'',...why,saved?'':'저장하지 못해 이 창을 닫으면 이번 결과가 사라집니다.'].filter(Boolean).join(' '));
+ }catch(e){const m=e.message||'';
+  if(/^EPERM/.test(m))say('이 앱에 파일과 프로그램 사용 권한이 없어 키움을 조회할 수 없습니다.','권한 열기',()=>desk.permissions.manage().catch(()=>{}));
+  else if(/^(ENOTSUP|NOTREADY)/.test(m))say('권한을 묻는 창을 열지 못했습니다. 이 앱을 완전히 종료(⌘Q)하고 응용 프로그램에서 다시 연 뒤 눌러 주세요.','다시 시도',refresh);
+  else say('조회하지 못했습니다. '+m)}
+ finally{busy=false;btn.disabled=false;btn.textContent='입금내역 확인'}}
+$('check').onclick=async()=>{
+ if(desk?.fs)return refresh();
+ const st=await desk?.install?.state().catch(()=>'')||'';
+ if(st==='available')say('키움 조회는 이 Mac의 키를 써야 해서 설치한 앱에서만 됩니다. 설치한 뒤 앱에서 같은 버튼을 눌러 주세요.','앱으로 설치',()=>desk.install.request().then(r=>{if(r==='installed')say('설치 중입니다. 앱이 열리면 입금내역 확인을 눌러 주세요.');else if(r!=='cancelled')say('설치하지 못했습니다. 페이지 메뉴의 앱으로 설치를 이용해 주세요.')},()=>say('설치하지 못했습니다. 페이지 메뉴의 앱으로 설치를 이용해 주세요.')));
+ else if(st==='installed')say('키움 조회는 설치한 앱에서 됩니다.','앱 열기',()=>desk.install.open?.().catch(()=>{}));
+ else say('키움 조회는 키가 있는 Mac에서만 됩니다. Mac의 Claude 데스크톱 앱에서 이 페이지를 열고 앱으로 설치한 뒤 눌러 주세요.')};
+/* 지금 화면이 쓰는 내역(book)을 통째로 넣은 단독 HTML을 만든다 */
+function standalone(){
+ const T='script',day=today(),data=JSON.stringify({at:day,book}).replace(/</g,'\\u003c');
+ return`<!DOCTYPE html>\n<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">\n<title>분배금 대시보드 ${day}</title>\n<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500&family=Orbit&family=Oxanium:wght@300;400;600&display=swap">\n<style>${RAW.css}</style></head><body>\n${RAW.body}\n<${T} type="application/json" id="book">${data}</${T}>\n<${T}>${RAW.js}</${T}></body></html>`}
+async function save(){
+ const b=$('save'),n=new Date,name=`분배금_대시보드_${today()}_${[n.getHours(),n.getMinutes(),n.getSeconds()].map(v=>String(v).padStart(2,'0')).join('')}.html`,rows=Object.values(book).reduce((s,x)=>s+x.rows.length,0),ok=w=>say(`${w} 입금 ${rows}건, ${asofOf(S.y)}까지의 내역이 들어 있습니다.`);
+ b.disabled=true;
+ try{const html=standalone();
+  if(dl){await dl.save({filename:name,data:html});ok(`${name} 파일을 내보냈습니다.`)}
+  else if(desk?.fs){await allow();const f='~/Downloads/'+name;await desk.fs.writeFile(f,html,'utf8');desk.shell?.showItemInFolder(f).catch(()=>{});ok(`다운로드 폴더에 ${name} 파일을 저장했습니다.`)}
+  else{const u=URL.createObjectURL(new Blob([html],{type:'text/html'})),a=Object.assign(document.createElement('a'),{href:u,download:name});a.click();setTimeout(()=>URL.revokeObjectURL(u),9000);ok('파일 내려받기를 시작했습니다.')}
+ }catch(e){const c=e?.code||'',m=e?.message||'';
+  if(c==='declined')say('내보내기를 취소했습니다.');
+  else if(/^EPERM/.test(m))say('이 앱에 파일 권한이 없어 저장하지 못했습니다.','권한 열기',()=>desk.permissions.manage().catch(()=>{}));
+  else say('내보내지 못했습니다. '+(c==='rate_limited'?'잠시 뒤 다시 눌러 주세요.':m||c))}
+ finally{b.disabled=false}}
+$('save').onclick=save;if(saved){$('check').hidden=$('save').hidden=true}
+function icon(){const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');g.fillStyle='#0a1a45';g.fillRect(0,0,256,256);g.strokeStyle='#a9dcff';g.lineWidth=8;g.beginPath();g.ellipse(128,184,96,36,0,0,7);g.stroke();[[58,3,0],[108,6,0],[158,5,3]].forEach(([x,n,s])=>{for(let i=0;i<n;i++){g.fillStyle=i>=n-s?'#f0674a':'#2b93e6';g.fillRect(x,166-i*22,40,18)}});return c.toDataURL('image/png')}
+if(!saved)window.claude?.use?.('downloads').then(d=>{dl=d}).catch(()=>{});
+if(!saved)window.claude?.use?.('desktop').then(d=>{desk=d;if(d?.fs)d.app.dock.setIcon(icon()).catch(()=>{})}).catch(()=>{});
+if(!saved)window.claude?.use?.('db').then(d=>{db=d;d?.collection('deposits').onSnapshot(q=>{
+  if(!q.metadata.fromCache)dbReady=true;if(busy)return;let ch=false;
+  for(const x of q.docs){const v=x.data();if(!/^\d{4}$/.test(x.id)||!Array.isArray(v?.rows)||!v.asof)continue;const was=book[x.id];if(JSON.stringify([was?.rows,was?.asof])===JSON.stringify([v.rows,v.asof]))continue;book[x.id]={rows:v.rows.map(r=>({...r})),asof:{...v.asof}};ch=true}
+  if(ch){const y=S.y;if(!yearPicked)S.y=0;stop();setData();if(S.y!==y){S.m=0;S.n=''}draw()}},()=>{dbReady=false})}).catch(()=>{});
+const hot=window.claude?.hot;hot?.snapshot?.(()=>S);hot?.ready?hot.ready(boot):boot(hot?.data);
+}</script></body></html>
